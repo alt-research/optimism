@@ -100,6 +100,7 @@ mod tests {
                     jovian_time: None,
                     karst_time: None,
                     keep_karst_upgrade_gas: false,
+                    alt_pq_time: None,
                     lagoon_time: None,
                 },
                 superchain_config_addr: None,

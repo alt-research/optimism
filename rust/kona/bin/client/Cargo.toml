@@ -61,6 +61,8 @@ kona-proof = { workspace = true, features = ["std"] }
 sha2.workspace = true
 
 [features]
+# Bounded host/Cannon devnet activation fixture; excluded from normal proof binaries.
+alt-pq-conformance = ["fpvm"]
 default = [ "client-tracing", "fpvm" ]
 # kona-std-fpvm needs std off the FPVM targets (mips64/riscv64); only the binaries use it.
 fpvm = [ "dep:kona-std-fpvm", "dep:kona-std-fpvm-proc" ]
@@ -75,3 +77,10 @@ required-features = [ "fpvm" ]
 name = "kona-client-int"
 path = "src/kona_interop.rs"
 required-features = [ "fpvm" ]
+
+[[bin]]
+name = "alt-pq-conformance"
+path = "conformance/alt_pq.rs"
+test = false
+bench = false
+required-features = ["alt-pq-conformance"]

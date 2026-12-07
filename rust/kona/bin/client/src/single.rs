@@ -100,8 +100,10 @@ where
 
     let l1_config = boot.l1_config;
 
-    let evm_factory =
-        PostExecEvmFactoryAdapter::new(FpvmOpEvmFactory::new(hint_client, oracle_client));
+    let evm_factory = PostExecEvmFactoryAdapter::new(
+        FpvmOpEvmFactory::new(hint_client, oracle_client)
+            .with_alt_pq(kona_genesis::AltPqSchedule::from_configs([rollup_config.as_ref()])),
+    );
     let da_provider =
         EthereumDataSource::new_from_parts(l1_provider.clone(), beacon, &rollup_config);
     let pipeline = OraclePipeline::new(

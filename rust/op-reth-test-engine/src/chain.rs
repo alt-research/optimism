@@ -80,7 +80,9 @@ pub struct EphemeralChain {
 impl EphemeralChain {
     /// Build an ephemeral chain from a genesis spec, initializing genesis state.
     pub fn new(genesis: Genesis) -> crate::Result<Self> {
-        Self::from_chain_spec(Arc::new(genesis.into()))
+        Self::from_chain_spec(Arc::new(
+            OpChainSpec::try_from_genesis(genesis).map_err(crate::Error::InvalidGenesis)?,
+        ))
     }
 
     /// Build an ephemeral chain from an already-constructed chain spec.

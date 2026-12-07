@@ -9,6 +9,9 @@
 
 extern crate alloc;
 
+mod alt_pq;
+pub use alt_pq::AltPqSchedule;
+
 mod predeploys;
 pub use predeploys::Predeploys;
 

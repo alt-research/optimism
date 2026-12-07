@@ -13,6 +13,28 @@ use revm::{
 };
 use std::string::String;
 
+/// Wallet-callable AltLayer leanSPHINCS verifier and template interface constants.
+pub mod lean_sphincs;
+
+/// Selects the existing base registry, adding the AltLayer verifier only for opted-in blocks.
+pub fn precompiles_for_block(spec: OpSpecId, alt_pq: bool) -> &'static Precompiles {
+    let base = OpPrecompiles::new_with_spec(spec).precompiles();
+    if !alt_pq {
+        return base;
+    }
+    // Preserve the base fork at every timestamp. Allocate only the sets used by this process.
+    static SETS: [OnceLock<Precompiles>; 256] = [const { OnceLock::new() }; 256];
+    SETS[spec as u8 as usize].get_or_init(|| {
+        let mut registry = base.clone();
+        registry.extend([Precompile::new(
+            PrecompileId::custom("ALT_LEANSPHINCS_VERIFY"),
+            lean_sphincs::ADDRESS,
+            lean_sphincs::run,
+        )]);
+        registry
+    })
+}
+
 /// Optimism precompile provider
 #[derive(Debug, Clone)]
 pub struct OpPrecompiles {

@@ -2,7 +2,7 @@
 
 use alloc::{format, string::String};
 use alloy_primitives::Address;
-use op_revm::{OpSpecId, precompiles::OpPrecompiles};
+use op_revm::OpSpecId;
 #[cfg(target_os = "zkvm")]
 use revm::precompile::PrecompileId;
 use revm::{
@@ -114,15 +114,20 @@ pub struct OpZkvmPrecompiles {
     inner: EthPrecompiles,
     /// The [`OpSpecId`] of the precompiles.
     spec: OpSpecId,
+    alt_pq: bool,
 }
 
 impl OpZkvmPrecompiles {
     /// Create a new precompile provider with the given [`OpSpecId`].
     #[inline]
     pub fn new_with_spec(spec: OpSpecId) -> Self {
-        let precompiles = OpPrecompiles::new_with_spec(spec).precompiles();
+        Self::for_block(spec, false)
+    }
 
-        Self { inner: EthPrecompiles { precompiles, spec: spec.into_eth_spec() }, spec }
+    pub(super) fn for_block(spec: OpSpecId, alt_pq: bool) -> Self {
+        let precompiles = op_revm::precompiles::precompiles_for_block(spec, alt_pq);
+
+        Self { inner: EthPrecompiles { precompiles, spec: spec.into_eth_spec() }, spec, alt_pq }
     }
 }
 
@@ -137,7 +142,7 @@ where
         if spec == self.spec {
             return false;
         }
-        *self = Self::new_with_spec(spec);
+        *self = Self::for_block(spec, self.alt_pq);
         true
     }
 

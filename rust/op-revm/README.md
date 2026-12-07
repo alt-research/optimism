@@ -22,6 +22,8 @@ lock-step with the rest of the OP Stack Rust code. The generic `revm` framework
 it builds on remains an external, pinned dependency (see
 [`UPDATING-RETH.md`](../UPDATING-RETH.md)).
 
+An AltLayer rollup can opt in to the [leanSPHINCS wallet verifier](../../docs/altlayer/leansphincs-template.md) through its chain configuration.
+
 ## Features
 
 - `default = ["std", "c-kzg", "secp256k1", "portable", "blst"]`

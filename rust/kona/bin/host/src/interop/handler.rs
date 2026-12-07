@@ -612,7 +612,8 @@ impl HintHandler for InteropHintHandler {
                             rollup_config.as_ref(),
                             l2_provider.clone(),
                             l2_provider,
-                            OpEvmFactory::<alloy_op_evm::OpTx>::default(),
+                            OpEvmFactory::<alloy_op_evm::OpTx>::default()
+                                .with_alt_pq_time(rollup_config.hardforks.alt_pq_time),
                             alloy_op_evm::block::OpAlloyReceiptBuilder::default(),
                             None,
                         );

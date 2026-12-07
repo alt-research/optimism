@@ -219,7 +219,35 @@ pub struct OpChainSpec {
     pub inner: ChainSpec,
 }
 
+alloy_hardforks::hardfork!(
+    /// Optional AltLayer template extensions outside the upstream OP hardfork sequence.
+    AltHardfork {
+        /// Wallet-callable leanSPHINCS verifier on explicitly configured rollups.
+        AltPq,
+    }
+);
+
 impl OpChainSpec {
+    /// Read a custom genesis, rejecting malformed template activation timestamps.
+    pub fn try_from_genesis(genesis: Genesis) -> Result<Self, serde_json::Error> {
+        let time = Self::read_alt_pq_time(&genesis)?;
+        Ok(Self::build_with_alt_pq_time(genesis, time))
+    }
+
+    fn read_alt_pq_time(genesis: &Genesis) -> Result<Option<u64>, serde_json::Error> {
+        Ok(genesis
+            .config
+            .extra_fields
+            .get_deserialized::<Option<u64>>("altPqTime")
+            .transpose()?
+            .flatten())
+    }
+
+    /// Configured L2 timestamp for the AltLayer leanSPHINCS verifier, if opted in.
+    pub fn alt_pq_time(&self) -> Option<u64> {
+        self.fork(AltHardfork::AltPq).as_timestamp()
+    }
+
     /// Converts the given [`Genesis`] into a [`OpChainSpec`].
     pub fn from_genesis(genesis: Genesis) -> Self {
         genesis.into()
@@ -345,6 +373,13 @@ const OP_MAINNET_GENESIS_HASH: B256 =
 
 impl From<Genesis> for OpChainSpec {
     fn from(genesis: Genesis) -> Self {
+        let time = Self::read_alt_pq_time(&genesis).unwrap_or_default();
+        Self::build_with_alt_pq_time(genesis, time)
+    }
+}
+
+impl OpChainSpec {
+    fn build_with_alt_pq_time(genesis: Genesis, alt_pq_time: Option<u64>) -> Self {
         use reth_optimism_forks::OpHardfork;
         let optimism_genesis_info = OpGenesisInfo::extract_from(&genesis);
         let genesis_info =
@@ -427,6 +462,14 @@ impl From<Genesis> for OpChainSpec {
         // append the remaining unknown hardforks to ensure we don't filter any out
         ordered_hardforks.append(&mut block_hardforks);
 
+        if let Some(time) = alt_pq_time {
+            let entry = (boxed(AltHardfork::AltPq), ForkCondition::Timestamp(time));
+            let pos = ordered_hardforks
+                .iter()
+                .position(|(_, fork)| fork.as_timestamp().is_some_and(|t| t > time))
+                .unwrap_or(ordered_hardforks.len());
+            ordered_hardforks.insert(pos, entry);
+        }
         let hardforks = ChainHardforks::new(ordered_hardforks);
         let genesis_header = make_op_sealed_genesis_header(&genesis, &hardforks);
 
@@ -547,6 +590,20 @@ mod tests {
     use reth_optimism_forks::{OpHardfork, OpHardforks};
 
     use crate::*;
+
+    #[test]
+    fn alt_pq_genesis_is_opt_in_and_part_of_the_fork_schedule() {
+        let mut genesis = Genesis::default();
+        assert_eq!(OpChainSpec::from_genesis(genesis.clone()).alt_pq_time(), None);
+        genesis.config.extra_fields.insert("altPqTime".into(), serde_json::json!("invalid"));
+        assert!(OpChainSpec::try_from_genesis(genesis.clone()).is_err());
+        genesis.config.extra_fields.insert("altPqTime".into(), serde_json::json!(123));
+        let chain = OpChainSpec::from_genesis(genesis);
+        assert_eq!(chain.alt_pq_time(), Some(123));
+        let fork = chain.fork(AltHardfork::AltPq);
+        assert!(!fork.active_at_timestamp(122));
+        assert!(fork.active_at_timestamp(123));
+    }
 
     #[test]
     fn test_storage_root_consistency() {

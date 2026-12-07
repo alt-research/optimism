@@ -25,7 +25,7 @@ pub fn chain_value_parser(s: &str) -> eyre::Result<Arc<OpChainSpec>, eyre::Error
     if let Some(op_chain_spec) = generated_chain_value_parser(s) {
         Ok(op_chain_spec)
     } else {
-        Ok(Arc::new(parse_genesis(s)?.into()))
+        Ok(Arc::new(OpChainSpec::try_from_genesis(parse_genesis(s)?)?))
     }
 }
 

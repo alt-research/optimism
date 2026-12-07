@@ -6,17 +6,14 @@ use crate::fpvm_evm::precompiles::{
 use alloc::{string::String, vec, vec::Vec};
 use alloy_primitives::{Address, Bytes};
 use kona_preimage::{HintWriterClient, PreimageOracleClient};
-use op_revm::{
-    OpSpecId,
-    precompiles::{fjord, granite, isthmus, jovian, karst, lagoon},
-};
+use op_revm::OpSpecId;
+#[cfg(test)]
+use op_revm::precompiles::{isthmus, jovian, karst, lagoon};
 use revm::{
     context::{Cfg, ContextTr},
     handler::{EthPrecompiles, PrecompileProvider, precompile_output_to_interpreter_result},
     interpreter::{CallInputs, InterpreterResult},
-    precompile::{
-        EthPrecompileResult, PrecompileError, PrecompileOutput, Precompiles, bls12_381_const, bn254,
-    },
+    precompile::{EthPrecompileResult, PrecompileError, PrecompileOutput, bls12_381_const, bn254},
     primitives::{AddressSet, hardfork::SpecId, hash_map::HashMap},
 };
 
@@ -29,6 +26,8 @@ pub struct OpFpvmPrecompiles<H, O> {
     accelerated_precompiles: HashMap<Address, AcceleratedPrecompileFn<H, O>>,
     /// The [`OpSpecId`] of the precompiles.
     spec: OpSpecId,
+    /// Whether this block enables the optional verifier.
+    alt_pq: bool,
     /// The inner [`HintWriterClient`].
     hint_writer: H,
     /// The inner [`PreimageOracleClient`].
@@ -42,20 +41,18 @@ where
 {
     /// Create a new precompile provider with the given [`OpSpecId`].
     #[inline]
+    #[cfg(test)]
     pub fn new_with_spec(spec: OpSpecId, hint_writer: H, oracle_reader: O) -> Self {
-        let precompiles = match spec {
-            spec @ (OpSpecId::BEDROCK |
-            OpSpecId::REGOLITH |
-            OpSpecId::CANYON |
-            OpSpecId::ECOTONE) => Precompiles::new(spec.into_eth_spec().into()),
-            OpSpecId::FJORD => fjord(),
-            OpSpecId::GRANITE | OpSpecId::HOLOCENE => granite(),
-            OpSpecId::ISTHMUS => isthmus(),
-            OpSpecId::JOVIAN => jovian(),
-            OpSpecId::KARST => karst(),
-            OpSpecId::LAGOON => lagoon(),
-        };
+        Self::for_block(spec, false, hint_writer, oracle_reader)
+    }
 
+    pub(crate) fn for_block(
+        spec: OpSpecId,
+        alt_pq: bool,
+        hint_writer: H,
+        oracle_reader: O,
+    ) -> Self {
+        let precompiles = op_revm::precompiles::precompiles_for_block(spec, alt_pq);
         let accelerated_precompiles = match spec {
             OpSpecId::BEDROCK | OpSpecId::REGOLITH | OpSpecId::CANYON => {
                 accelerated_bedrock::<H, O>()
@@ -75,6 +72,7 @@ where
                 .map(|p| (p.address, p.precompile))
                 .collect(),
             spec,
+            alt_pq,
             hint_writer,
             oracle_reader,
         }
@@ -94,7 +92,12 @@ where
         if spec == self.spec {
             return false;
         }
-        *self = Self::new_with_spec(spec, self.hint_writer.clone(), self.oracle_reader.clone());
+        *self = Self::for_block(
+            spec,
+            self.alt_pq,
+            self.hint_writer.clone(),
+            self.oracle_reader.clone(),
+        );
         true
     }
 

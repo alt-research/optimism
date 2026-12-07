@@ -174,7 +174,9 @@ where
 
     let interop_provider = OracleInteropProvider::new(oracle, boot.clone(), headers)
         .with_log_commitments(log_commitments);
-    let evm_factory = PostExecEvmFactoryAdapter::new(ZkvmOpEvmFactory);
+    let evm_factory = PostExecEvmFactoryAdapter::new(ZkvmOpEvmFactory::new(
+        kona_genesis::AltPqSchedule::from_configs(boot.rollup_configs.values()),
+    ));
     SuperchainConsolidator::new(&mut boot, interop_provider, l2_providers, evm_factory)
         .consolidate()
         .await?;

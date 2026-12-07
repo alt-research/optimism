@@ -87,6 +87,9 @@ pub struct HardForkConfig {
     /// otherwise.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub lagoon_time: Option<u64>,
+    /// Optional wallet-callable AltLayer verifier activation.
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "Option::is_none"))]
+    pub alt_pq_time: Option<u64>,
 }
 
 impl Display for HardForkConfig {
@@ -131,6 +134,7 @@ impl HardForkConfig {
             ("Lagoon", self.lagoon_time),
         ]
         .into_iter()
+        .chain(self.alt_pq_time.map(|time| ("AltPq", Some(time))))
     }
 
     /// Returns the activation timestamp of `fork`. Bedrock (block-activated) and any fork without a
@@ -271,6 +275,7 @@ mod tests {
             jovian_time: None,
             karst_time: None,
             keep_karst_upgrade_gas: false,
+            alt_pq_time: None,
             lagoon_time: None,
         };
 
@@ -320,6 +325,7 @@ mod tests {
             jovian_time: None,
             karst_time: None,
             keep_karst_upgrade_gas: false,
+            alt_pq_time: None,
             lagoon_time: None,
         };
 
@@ -356,6 +362,7 @@ mod tests {
             jovian_time: Some(10),
             karst_time: Some(11),
             keep_karst_upgrade_gas: false,
+            alt_pq_time: None,
             lagoon_time: Some(12),
         };
 

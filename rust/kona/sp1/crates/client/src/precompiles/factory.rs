@@ -16,8 +16,17 @@ use revm::{
 };
 
 /// Factory producing [`OpEvm`]s with FPVM-accelerated precompile overrides enabled.
-#[derive(Debug, Clone)]
-pub struct ZkvmOpEvmFactory;
+#[derive(Debug, Clone, Default)]
+pub struct ZkvmOpEvmFactory {
+    alt_pq: kona_genesis::AltPqSchedule,
+}
+
+impl ZkvmOpEvmFactory {
+    /// Creates the proof factory with the schedules from the rollup configuration(s).
+    pub fn new(alt_pq: kona_genesis::AltPqSchedule) -> Self {
+        Self { alt_pq }
+    }
+}
 
 impl PostExecEvmFactoryHooks for ZkvmOpEvmFactory {
     type Checkpoint = ();
@@ -74,6 +83,7 @@ impl EvmFactory for ZkvmOpEvmFactory {
         input: EvmEnv<OpSpecId>,
     ) -> Self::Evm<DB, NoOpInspector> {
         let spec_id = *input.spec_id();
+        let alt_pq = self.alt_pq.is_active(input.cfg_env.chain_id, input.block_env.timestamp);
         let revm_evm = Context::mainnet()
             .with_tx(OpTx(OpTransaction::<TxEnv>::builder().build_fill()))
             .with_cfg(CfgEnv::new_with_spec(OpSpecId::BEDROCK))
@@ -82,7 +92,7 @@ impl EvmFactory for ZkvmOpEvmFactory {
             .with_block(input.block_env)
             .with_cfg(input.cfg_env)
             .build_op_with_inspector(NoOpInspector {})
-            .with_precompiles(OpZkvmPrecompiles::new_with_spec(spec_id));
+            .with_precompiles(OpZkvmPrecompiles::for_block(spec_id, alt_pq));
 
         OpEvm::new(revm_evm, false)
     }
@@ -94,6 +104,7 @@ impl EvmFactory for ZkvmOpEvmFactory {
         inspector: I,
     ) -> Self::Evm<DB, I> {
         let spec_id = *input.spec_id();
+        let alt_pq = self.alt_pq.is_active(input.cfg_env.chain_id, input.block_env.timestamp);
         let revm_evm = Context::mainnet()
             .with_tx(OpTx(OpTransaction::<TxEnv>::builder().build_fill()))
             .with_cfg(CfgEnv::new_with_spec(OpSpecId::BEDROCK))
@@ -102,7 +113,7 @@ impl EvmFactory for ZkvmOpEvmFactory {
             .with_block(input.block_env)
             .with_cfg(input.cfg_env)
             .build_op_with_inspector(inspector)
-            .with_precompiles(OpZkvmPrecompiles::new_with_spec(spec_id));
+            .with_precompiles(OpZkvmPrecompiles::for_block(spec_id, alt_pq));
 
         OpEvm::new(revm_evm, true)
     }

@@ -1614,6 +1614,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "keccak256"
+version = "0.1.0"
+source = "git+https://github.com/leanEthereum/leanVM?rev=17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b#17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b"
+
+[[package]]
 name = "kona-derive"
 version = "0.4.5"
 dependencies = [
@@ -2045,6 +2050,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lean_sphincs"
+version = "0.1.0"
+source = "git+https://github.com/leanEthereum/leanVM?rev=17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b#17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b"
+dependencies = [
+ "keccak256",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.185"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2354,6 +2367,7 @@ version = "20.0.0"
 dependencies = [
  "alloy-eips",
  "auto_impl",
+ "lean_sphincs",
  "op-alloy-consensus",
  "revm",
 ]

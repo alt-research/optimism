@@ -44,6 +44,9 @@ use crate::{builder::InFlightPayload, exec::ImportOutcome};
 /// contract.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    /// The supplied execution genesis contains invalid template settings.
+    #[error("invalid execution genesis: {0}")]
+    InvalidGenesis(serde_json::Error),
     /// A reth provider or storage query failed.
     #[error(transparent)]
     Provider(#[from] ProviderError),

@@ -92,7 +92,9 @@ pub struct OpEvmConfig<EvmFactory = OpEvmFactory<OpTx>> {
 impl OpEvmConfig {
     /// Creates a new [`OpEvmConfig`] with the given chain spec for OP chains.
     pub fn optimism(chain_spec: Arc<OpChainSpec>) -> Self {
-        Self::new_with_evm_factory(chain_spec, OpEvmFactory::<OpTx, NullRefundPolicy>::default())
+        let factory = OpEvmFactory::<OpTx, NullRefundPolicy>::default()
+            .with_alt_pq_time(chain_spec.alt_pq_time());
+        Self::new_with_evm_factory(chain_spec, factory)
     }
 }
 
@@ -640,6 +642,40 @@ mod tests {
         // Assert that the chain ID in the `cfg_env` is correctly set to the chain ID of the
         // ChainSpec
         assert_eq!(cfg_env.chain_id, chain_spec.chain().id());
+    }
+
+    #[test]
+    fn alt_pq_custom_genesis_controls_op_reth_execution() {
+        use alloy_evm::Evm;
+        use op_revm::precompiles::lean_sphincs::ADDRESS;
+
+        let mut genesis = Genesis::default();
+        genesis.config.extra_fields.insert("altPqTime".into(), serde_json::json!(100));
+        let config =
+            OpEvmConfig::optimism(Arc::new(OpChainSpec::try_from_genesis(genesis).unwrap()));
+        let wire =
+            include_bytes!("../../../../op-revm/tests/fixtures/leansphincs/known-answer.bin");
+        for (time, enabled) in [(99, false), (100, true), (99, false)] {
+            let env = EvmEnv::new(
+                CfgEnv::new_with_spec(OpSpecId::FJORD),
+                revm::context::BlockEnv { timestamp: U256::from(time), ..Default::default() },
+            );
+            let db = CacheDB::<EmptyDBTyped<ProviderError>>::default();
+            let mut evm = config.evm_with_env(db, env);
+            let result = evm
+                .transact_system_call(
+                    Address::ZERO,
+                    ADDRESS,
+                    alloy_primitives::Bytes::from_static(wire),
+                )
+                .unwrap();
+            assert!(result.result.is_success());
+            let one = U256::from(1).to_be_bytes::<32>();
+            assert_eq!(
+                result.result.output().unwrap().as_ref(),
+                if enabled { &one[..] } else { &[][..] }
+            );
+        }
     }
 
     #[test]

@@ -77,8 +77,10 @@ where
         }
     };
 
-    let evm_factory =
-        PostExecEvmFactoryAdapter::new(FpvmOpEvmFactory::new(hint_client, oracle_client));
+    let evm_factory = PostExecEvmFactoryAdapter::new(
+        FpvmOpEvmFactory::new(hint_client, oracle_client)
+            .with_alt_pq(kona_genesis::AltPqSchedule::from_configs(boot.rollup_configs.values())),
+    );
 
     // Load in the agreed pre-state from the preimage oracle in order to determine the active
     // sub-problem.

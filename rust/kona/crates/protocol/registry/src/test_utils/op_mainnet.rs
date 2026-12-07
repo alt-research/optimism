@@ -61,6 +61,7 @@ pub const OP_MAINNET_CONFIG: RollupConfig = RollupConfig {
         jovian_time: Some(1_764_691_201),
         karst_time: Some(1_783_526_401),
         keep_karst_upgrade_gas: true,
+        alt_pq_time: None,
         lagoon_time: Some(1_799_683_201),
     },
     batch_inbox_address: address!("ff00000000000000000000000000000000000010"),

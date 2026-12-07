@@ -186,6 +186,26 @@ impl<DB: Database, I, Tx, R> OpEvm<DB, I, PrecompilesMap, Tx, R> {
         inspect: bool,
         refund_policy: R,
     ) -> Self {
+        Self::from_env_with_policy_and_activation(
+            db,
+            input,
+            inspector,
+            inspect,
+            refund_policy,
+            None,
+        )
+    }
+
+    fn from_env_with_policy_and_activation(
+        db: DB,
+        input: EvmEnv<OpSpecId, BlockEnv>,
+        inspector: I,
+        inspect: bool,
+        refund_policy: R,
+        alt_pq_time: Option<u64>,
+    ) -> Self {
+        let alt_pq = alt_pq_time
+            .is_some_and(|time| input.block_env.timestamp >= alloy_primitives::U256::from(time));
         let spec_id = input.cfg_env.spec;
         let inner = Context::mainnet()
             .with_tx(OpTx(OpTransaction::builder().build_fill()))
@@ -201,7 +221,7 @@ impl<DB: Database, I, Tx, R> OpEvm<DB, I, PrecompilesMap, Tx, R> {
                 refund_policy,
             ))
             .with_precompiles(PrecompilesMap::from_static(
-                OpPrecompiles::new_with_spec(spec_id).precompiles(),
+                op_revm::precompiles::precompiles_for_block(spec_id, alt_pq),
             ));
 
         Self::from_inner(inner, inspect)
@@ -470,13 +490,20 @@ where
 #[derive(Debug)]
 pub struct OpEvmFactory<Tx = OpTx, F = post_exec::NullRefundPolicy> {
     refund_policy_factory: F,
+    alt_pq_time: Option<u64>,
     _marker: PhantomData<Tx>,
 }
 
 impl<Tx, F> OpEvmFactory<Tx, F> {
     /// Creates an EVM factory backed by the provided refund-policy factory.
     pub const fn new(refund_policy_factory: F) -> Self {
-        Self { refund_policy_factory, _marker: PhantomData }
+        Self { refund_policy_factory, alt_pq_time: None, _marker: PhantomData }
+    }
+
+    /// Sets this chain's optional AltLayer verifier timestamp.
+    pub const fn with_alt_pq_time(mut self, time: Option<u64>) -> Self {
+        self.alt_pq_time = time;
+        self
     }
 
     /// Returns the configured refund-policy factory.
@@ -487,7 +514,7 @@ impl<Tx, F> OpEvmFactory<Tx, F> {
 
 impl<Tx, F: Clone> Clone for OpEvmFactory<Tx, F> {
     fn clone(&self) -> Self {
-        Self::new(self.refund_policy_factory.clone())
+        Self::new(self.refund_policy_factory.clone()).with_alt_pq_time(self.alt_pq_time)
     }
 }
 
@@ -519,12 +546,13 @@ where
         db: DB,
         input: EvmEnv<OpSpecId, BlockEnv>,
     ) -> Self::Evm<DB, NoOpInspector> {
-        OpEvm::from_env_with_refund_policy(
+        OpEvm::from_env_with_policy_and_activation(
             db,
             input,
             NoOpInspector {},
             false,
             self.refund_policy_factory.create(),
+            self.alt_pq_time,
         )
     }
 
@@ -534,12 +562,13 @@ where
         input: EvmEnv<OpSpecId, BlockEnv>,
         inspector: I,
     ) -> Self::Evm<DB, I> {
-        OpEvm::from_env_with_refund_policy(
+        OpEvm::from_env_with_policy_and_activation(
             db,
             input,
             inspector,
             true,
             self.refund_policy_factory.create(),
+            self.alt_pq_time,
         )
     }
 }
