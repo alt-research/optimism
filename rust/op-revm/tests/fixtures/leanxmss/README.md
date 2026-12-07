@@ -1,0 +1,3 @@
+The 40 verify cases are vendored from the [leanVM v0.19.2 test directory](https://github.com/leanEthereum/leanVM/tree/17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b/crates/lean_xmss/tests/lean_xmss/ethlib/verify), imported there from EthLib commit `c4474ed422d83b6b735ef802ee43960abe1b788f`.
+`verify.bin` holds all cases sorted by upstream directory name. Each record starts with the UTF-8 name length (u8), expected outcome (u8: 0 false, 1 true, 2 malformed), and wire length (big-endian u16), then the name and raw public key || message || signature. This record framing is only for the fixture. The precompile receives the wire bytes alone and returns false for malformed lengths.
+`known-answer.bin` contains the packed `verify_valid_known_answer` case.

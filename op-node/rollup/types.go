@@ -166,6 +166,8 @@ type Config struct {
 
 	// AltPQTime opts a template rollup into leanSPHINCS verification at this L2 timestamp.
 	AltPQTime *uint64 `json:"alt_pq_time,omitempty"`
+	// AltXMSSTime activates the independent wallet-callable leanXMSS verifier.
+	AltXMSSTime *uint64 `json:"alt_xmss_time,omitempty"`
 
 	// Note: below addresses are part of the block-derivation process,
 	// and required to be the same network-wide to stay in consensus.
@@ -944,6 +946,9 @@ func (c *Config) forEachFork(callback func(name string, logName string, time *ui
 	callback("Lagoon", "lagoon_time", c.LagoonTime)
 	if c.AltPQTime != nil {
 		callback("AltPq", "alt_pq_time", c.AltPQTime)
+	}
+	if c.AltXMSSTime != nil {
+		callback("AltXmss", "alt_xmss_time", c.AltXMSSTime)
 	}
 }
 

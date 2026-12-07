@@ -108,6 +108,7 @@ mod tests {
                         karst_time: None,
                         keep_karst_upgrade_gas: false,
                         alt_pq_time: None,
+                        alt_xmss_time: None,
                         lagoon_time: None,
                     },
                     superchain_config_addr: None,

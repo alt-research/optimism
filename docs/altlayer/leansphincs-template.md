@@ -28,3 +28,13 @@ cargo run --locked -p kona-client --no-default-features --features alt-pq-confor
 ```
 
 The opt-in `alt-pq-conformance` binary also builds for the normal `kona/docker/cannon/mips64-unknown-none.json` target with the pinned nightly, `-Zbuild-std=core,alloc -Zjson-target-spec` and MIPS64 build flags used by the Kona client. It runs the same activation/chain/replay fixture in Cannon without a live network.
+
+## Optional leanXMSS verifier
+
+The template also supports two-layer leanXMSS from leanVM `bindings-v0.19.2`. Set the same integer L2 timestamp in execution genesis `config.altXmssTime` and rollup config `alt_xmss_time`. Missing or null disables XMSS, and zero enables it from genesis. The existing leanSPHINCS schedule is independent. Before activation, calls to the address use normal EVM account semantics.
+
+Call `0x0000000000000000000000000000000000010002` with `STATICCALL`. The 2,468 raw input bytes consist of the 32-byte public key (16-byte Merkle root followed by 16 public parameter bytes), the 32-byte message digest, and the 2,404-byte signature. The signature starts with its own four-byte little-endian leaf index and carries the bottom and top subtree signatures. The return word and gas rules are the same as above. Gas for the precompile alone is fixed at 13,200, including invalid lengths. This experimental price reuses the leanSPHINCS template charge. The pinned library counts 186 Keccak-f permutations per accepted XMSS verification and 515 for leanSPHINCS. Production pricing requires separate benchmarking. [leanXMSS specification](https://github.com/leanEthereum/leanVM/blob/17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b/doc/lean_xmss/main.tex) · [leanSPHINCS specification](https://github.com/leanEthereum/leanVM/blob/17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b/doc/lean_sphincs/main.tex)
+
+A signer must use each leaf for at most one message and durably advance its index before releasing the signature. The verifier checks the signature only. Wallet authorization still needs a domain-bound digest and a replay nonce, and repeated verification of the same signature succeeds.
+
+From `rust/`, run `cargo test --locked -p op-revm --test lean_xmss` and the `alt-pq-conformance` command above. The latter compares every pinned EthLib verification case through the native and Kona proof EVM factories and replays synthetic one-block activations with a contract checking the return value. The same target runs inside Cannon MIPS64. The block fixture supplies transactions and an empty parent state locally. A deployment must separately test L1 derivation, the configured game and its matching absolute prestate.

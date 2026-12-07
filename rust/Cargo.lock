@@ -8432,6 +8432,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lean_xmss"
+version = "0.1.0"
+source = "git+https://github.com/leanEthereum/leanVM?rev=17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b#17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b"
+dependencies = [
+ "keccak256",
+]
+
+[[package]]
 name = "leb128fmt"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10125,11 +10133,13 @@ name = "op-revm"
 version = "20.0.0"
 dependencies = [
  "alloy-eips 2.5.0",
+ "alloy-op-hardforks",
  "alloy-primitives",
  "alloy-sol-types",
  "auto_impl",
  "flate2",
  "lean_sphincs",
+ "lean_xmss",
  "op-alloy-consensus",
  "revm",
  "rstest",

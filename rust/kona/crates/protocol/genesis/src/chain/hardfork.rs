@@ -90,6 +90,9 @@ pub struct HardForkConfig {
     /// Optional wallet-callable AltLayer verifier activation.
     #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "Option::is_none"))]
     pub alt_pq_time: Option<u64>,
+    /// Optional wallet-callable leanXMSS activation, independent of leanSPHINCS.
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "Option::is_none"))]
+    pub alt_xmss_time: Option<u64>,
 }
 
 impl Display for HardForkConfig {
@@ -135,6 +138,7 @@ impl HardForkConfig {
         ]
         .into_iter()
         .chain(self.alt_pq_time.map(|time| ("AltPq", Some(time))))
+        .chain(self.alt_xmss_time.map(|time| ("AltXmss", Some(time))))
     }
 
     /// Returns the activation timestamp of `fork`. Bedrock (block-activated) and any fork without a
@@ -276,6 +280,7 @@ mod tests {
             karst_time: None,
             keep_karst_upgrade_gas: false,
             alt_pq_time: None,
+            alt_xmss_time: None,
             lagoon_time: None,
         };
 
@@ -326,6 +331,7 @@ mod tests {
             karst_time: None,
             keep_karst_upgrade_gas: false,
             alt_pq_time: None,
+            alt_xmss_time: None,
             lagoon_time: None,
         };
 
@@ -363,6 +369,7 @@ mod tests {
             karst_time: Some(11),
             keep_karst_upgrade_gas: false,
             alt_pq_time: None,
+            alt_xmss_time: None,
             lagoon_time: Some(12),
         };
 

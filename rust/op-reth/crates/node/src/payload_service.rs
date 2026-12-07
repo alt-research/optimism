@@ -74,7 +74,8 @@ where
             ctx.chain_spec(),
             PostExecEvmFactoryAdapter::new(
                 OpEvmFactory::new(FixedRefundPolicyFactory::new(excessive_refund_target))
-                    .with_alt_pq_time(ctx.chain_spec().alt_pq_time()),
+                    .with_alt_pq_time(ctx.chain_spec().alt_pq_time())
+                    .with_alt_xmss_time(ctx.chain_spec().alt_xmss_time()),
             ),
         );
         BasicPayloadServiceBuilder::new(payload_builder)

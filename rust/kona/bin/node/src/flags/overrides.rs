@@ -80,6 +80,7 @@ impl OverrideArgs {
                 .keep_karst_upgrade_gas_override
                 .unwrap_or(config.hardforks.keep_karst_upgrade_gas),
             alt_pq_time: config.hardforks.alt_pq_time,
+            alt_xmss_time: config.hardforks.alt_xmss_time,
             lagoon_time: self.lagoon_override.map(Some).unwrap_or(config.hardforks.lagoon_time),
         };
         RollupConfig { hardforks, ..config }
@@ -146,6 +147,7 @@ mod tests {
                 karst_time: Some(1750000000),
                 keep_karst_upgrade_gas: true,
                 alt_pq_time: None,
+                alt_xmss_time: None,
                 lagoon_time: Some(1755000000),
             }
         );

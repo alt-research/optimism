@@ -114,18 +114,21 @@ pub struct OpZkvmPrecompiles {
     inner: EthPrecompiles,
     /// The [`OpSpecId`] of the precompiles.
     spec: OpSpecId,
-    alt_pq: bool,
+    alt_pq: op_revm::precompiles::AltVerifiers<bool>,
 }
 
 impl OpZkvmPrecompiles {
     /// Create a new precompile provider with the given [`OpSpecId`].
     #[inline]
     pub fn new_with_spec(spec: OpSpecId) -> Self {
-        Self::for_block(spec, false)
+        Self::for_block(spec, Default::default())
     }
 
-    pub(super) fn for_block(spec: OpSpecId, alt_pq: bool) -> Self {
-        let precompiles = op_revm::precompiles::precompiles_for_block(spec, alt_pq);
+    pub(super) fn for_block(
+        spec: OpSpecId,
+        alt_pq: op_revm::precompiles::AltVerifiers<bool>,
+    ) -> Self {
+        let precompiles = op_revm::precompiles::precompiles_for_verifiers(spec, alt_pq);
 
         Self { inner: EthPrecompiles { precompiles, spec: spec.into_eth_spec() }, spec, alt_pq }
     }

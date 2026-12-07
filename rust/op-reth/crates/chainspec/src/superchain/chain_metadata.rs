@@ -34,6 +34,7 @@ pub(crate) struct HardforkConfig {
     pub karst_time: Option<u64>,
     pub lagoon_time: Option<u64>,
     pub alt_pq_time: Option<u64>,
+    pub alt_xmss_time: Option<u64>,
 }
 
 impl HardforkConfig {
@@ -99,6 +100,8 @@ pub(crate) struct ChainConfigExtraFields {
     pub lagoon_time: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alt_pq_time: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alt_xmss_time: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub optimism: Option<ChainConfigExtraFieldsOptimism>,
 }
@@ -183,6 +186,7 @@ pub(crate) fn to_genesis_chain_config(chain_config: &ChainMetadata) -> ChainConf
         karst_time: chain_config.hardforks.karst_time,
         lagoon_time: chain_config.hardforks.lagoon_time,
         alt_pq_time: chain_config.hardforks.alt_pq_time,
+        alt_xmss_time: chain_config.hardforks.alt_xmss_time,
         optimism: chain_config.optimism.as_ref().map(|o| o.into()),
     };
     res.extra_fields =
@@ -253,6 +257,7 @@ mod tests {
             karst_time: None,
             lagoon_time: None,
             alt_pq_time: None,
+            alt_xmss_time: None,
             optimism: Option::from(ChainConfigExtraFieldsOptimism {
                 eip1559_elasticity: 6,
                 eip1559_denominator: 50,

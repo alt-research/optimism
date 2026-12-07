@@ -224,21 +224,24 @@ alloy_hardforks::hardfork!(
     AltHardfork {
         /// Wallet-callable leanSPHINCS verifier on explicitly configured rollups.
         AltPq,
+        /// Wallet-callable leanXMSS verifier on explicitly configured rollups.
+        AltXmss,
     }
 );
 
 impl OpChainSpec {
     /// Read a custom genesis, rejecting malformed template activation timestamps.
     pub fn try_from_genesis(genesis: Genesis) -> Result<Self, serde_json::Error> {
-        let time = Self::read_alt_pq_time(&genesis)?;
-        Ok(Self::build_with_alt_pq_time(genesis, time))
+        let sphincs = Self::read_alt_time(&genesis, "altPqTime")?;
+        let xmss = Self::read_alt_time(&genesis, "altXmssTime")?;
+        Ok(Self::build_with_alt_times(genesis, sphincs, xmss))
     }
 
-    fn read_alt_pq_time(genesis: &Genesis) -> Result<Option<u64>, serde_json::Error> {
+    fn read_alt_time(genesis: &Genesis, field: &str) -> Result<Option<u64>, serde_json::Error> {
         Ok(genesis
             .config
             .extra_fields
-            .get_deserialized::<Option<u64>>("altPqTime")
+            .get_deserialized::<Option<u64>>(field)
             .transpose()?
             .flatten())
     }
@@ -246,6 +249,11 @@ impl OpChainSpec {
     /// Configured L2 timestamp for the AltLayer leanSPHINCS verifier, if opted in.
     pub fn alt_pq_time(&self) -> Option<u64> {
         self.fork(AltHardfork::AltPq).as_timestamp()
+    }
+
+    /// Configured L2 timestamp for the AltLayer leanXMSS verifier, if opted in.
+    pub fn alt_xmss_time(&self) -> Option<u64> {
+        self.fork(AltHardfork::AltXmss).as_timestamp()
     }
 
     /// Converts the given [`Genesis`] into a [`OpChainSpec`].
@@ -373,13 +381,18 @@ const OP_MAINNET_GENESIS_HASH: B256 =
 
 impl From<Genesis> for OpChainSpec {
     fn from(genesis: Genesis) -> Self {
-        let time = Self::read_alt_pq_time(&genesis).unwrap_or_default();
-        Self::build_with_alt_pq_time(genesis, time)
+        let sphincs = Self::read_alt_time(&genesis, "altPqTime").unwrap_or_default();
+        let xmss = Self::read_alt_time(&genesis, "altXmssTime").unwrap_or_default();
+        Self::build_with_alt_times(genesis, sphincs, xmss)
     }
 }
 
 impl OpChainSpec {
-    fn build_with_alt_pq_time(genesis: Genesis, alt_pq_time: Option<u64>) -> Self {
+    fn build_with_alt_times(
+        genesis: Genesis,
+        alt_pq_time: Option<u64>,
+        alt_xmss_time: Option<u64>,
+    ) -> Self {
         use reth_optimism_forks::OpHardfork;
         let optimism_genesis_info = OpGenesisInfo::extract_from(&genesis);
         let genesis_info =
@@ -462,8 +475,11 @@ impl OpChainSpec {
         // append the remaining unknown hardforks to ensure we don't filter any out
         ordered_hardforks.append(&mut block_hardforks);
 
-        if let Some(time) = alt_pq_time {
-            let entry = (boxed(AltHardfork::AltPq), ForkCondition::Timestamp(time));
+        for (fork, time) in
+            [(AltHardfork::AltPq, alt_pq_time), (AltHardfork::AltXmss, alt_xmss_time)]
+        {
+            let Some(time) = time else { continue };
+            let entry = (boxed(fork), ForkCondition::Timestamp(time));
             let pos = ordered_hardforks
                 .iter()
                 .position(|(_, fork)| fork.as_timestamp().is_some_and(|t| t > time))
@@ -603,6 +619,18 @@ mod tests {
         let fork = chain.fork(AltHardfork::AltPq);
         assert!(!fork.active_at_timestamp(122));
         assert!(fork.active_at_timestamp(123));
+    }
+
+    #[test]
+    fn alt_xmss_genesis_timestamp_is_optional_and_strict() {
+        let mut genesis = Genesis::default();
+        assert_eq!(OpChainSpec::try_from_genesis(genesis.clone()).unwrap().alt_xmss_time(), None);
+        genesis.config.extra_fields.insert("altXmssTime".into(), serde_json::json!("invalid"));
+        assert!(OpChainSpec::try_from_genesis(genesis.clone()).is_err());
+        genesis.config.extra_fields.insert("altXmssTime".into(), serde_json::json!(0));
+        let chain = OpChainSpec::try_from_genesis(genesis).unwrap();
+        assert_eq!(chain.alt_xmss_time(), Some(0));
+        assert_eq!(chain.alt_pq_time(), None);
     }
 
     #[test]

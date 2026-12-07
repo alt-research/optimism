@@ -1,5 +1,6 @@
 //! Contains Optimism specific precompiles.
 use crate::OpSpecId;
+pub use alloy_op_hardforks::AltVerifiers;
 use revm::{
     context::Cfg,
     context_interface::ContextTr,
@@ -15,22 +16,45 @@ use std::string::String;
 
 /// Wallet-callable AltLayer leanSPHINCS verifier and template interface constants.
 pub mod lean_sphincs;
+/// Wallet-callable AltLayer leanXMSS verifier and template interface constants.
+pub mod lean_xmss;
 
 /// Selects the existing base registry, adding the AltLayer verifier only for opted-in blocks.
 pub fn precompiles_for_block(spec: OpSpecId, alt_pq: bool) -> &'static Precompiles {
+    precompiles_for_verifiers(spec, AltVerifiers { sphincs: alt_pq, xmss: false })
+}
+
+/// Adds exactly the verifiers enabled on this chain at this block timestamp.
+pub fn precompiles_for_verifiers(
+    spec: OpSpecId,
+    active: AltVerifiers<bool>,
+) -> &'static Precompiles {
     let base = OpPrecompiles::new_with_spec(spec).precompiles();
-    if !alt_pq {
-        return base;
-    }
-    // Preserve the base fork at every timestamp. Allocate only the sets used by this process.
-    static SETS: [OnceLock<Precompiles>; 256] = [const { OnceLock::new() }; 256];
-    SETS[spec as u8 as usize].get_or_init(|| {
+    let index = match (active.sphincs, active.xmss) {
+        (false, false) => return base,
+        (true, false) => 0,
+        (false, true) => 1,
+        (true, true) => 2,
+    };
+    // Preserve upstream fork semantics and only construct registries used by this process.
+    static SETS: [[OnceLock<Precompiles>; 3]; 256] =
+        [const { [const { OnceLock::new() }; 3] }; 256];
+    SETS[spec as u8 as usize][index].get_or_init(|| {
         let mut registry = base.clone();
-        registry.extend([Precompile::new(
-            PrecompileId::custom("ALT_LEANSPHINCS_VERIFY"),
-            lean_sphincs::ADDRESS,
-            lean_sphincs::run,
-        )]);
+        if active.sphincs {
+            registry.extend([Precompile::new(
+                PrecompileId::custom("ALT_LEANSPHINCS_VERIFY"),
+                lean_sphincs::ADDRESS,
+                lean_sphincs::run,
+            )]);
+        }
+        if active.xmss {
+            registry.extend([Precompile::new(
+                PrecompileId::custom("ALT_LEANXMSS_VERIFY"),
+                lean_xmss::ADDRESS,
+                lean_xmss::run,
+            )]);
+        }
         registry
     })
 }

@@ -21,11 +21,13 @@ workspace = true
 revm.workspace = true
 auto_impl.workspace = true
 lean_sphincs = { git = "https://github.com/leanEthereum/leanVM", rev = "17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b", default-features = false }
+lean_xmss = { git = "https://github.com/leanEthereum/leanVM", rev = "17cb5cc6bb9af2321cfff3a50ccbeaf612e0113b", default-features = false }
 
 # alloy
 alloy-eips.workspace = true
 
 # op-alloy
+alloy-op-hardforks.workspace = true
 op-alloy-consensus = { workspace = true }
 
 # Optional

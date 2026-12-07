@@ -118,7 +118,7 @@ where
         input: EvmEnv<OpSpecId>,
     ) -> Self::Evm<DB, NoOpInspector> {
         let spec_id = *input.spec_id();
-        let alt_pq = self.alt_pq.is_active(input.cfg_env.chain_id, input.block_env.timestamp);
+        let alt_pq = self.alt_pq.verifiers_at(input.cfg_env.chain_id, input.block_env.timestamp);
         let revm_evm = Context::mainnet()
             .with_tx(OpTx(OpTransaction::builder().build_fill()))
             .with_cfg(CfgEnv::new_with_spec(OpSpecId::BEDROCK))
@@ -144,7 +144,7 @@ where
         inspector: I,
     ) -> Self::Evm<DB, I> {
         let spec_id = *input.spec_id();
-        let alt_pq = self.alt_pq.is_active(input.cfg_env.chain_id, input.block_env.timestamp);
+        let alt_pq = self.alt_pq.verifiers_at(input.cfg_env.chain_id, input.block_env.timestamp);
         let revm_evm = Context::mainnet()
             .with_tx(OpTx(OpTransaction::builder().build_fill()))
             .with_cfg(CfgEnv::new_with_spec(OpSpecId::BEDROCK))

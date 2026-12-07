@@ -27,7 +27,7 @@ pub struct OpFpvmPrecompiles<H, O> {
     /// The [`OpSpecId`] of the precompiles.
     spec: OpSpecId,
     /// Whether this block enables the optional verifier.
-    alt_pq: bool,
+    alt_pq: op_revm::precompiles::AltVerifiers<bool>,
     /// The inner [`HintWriterClient`].
     hint_writer: H,
     /// The inner [`PreimageOracleClient`].
@@ -43,16 +43,16 @@ where
     #[inline]
     #[cfg(test)]
     pub fn new_with_spec(spec: OpSpecId, hint_writer: H, oracle_reader: O) -> Self {
-        Self::for_block(spec, false, hint_writer, oracle_reader)
+        Self::for_block(spec, Default::default(), hint_writer, oracle_reader)
     }
 
     pub(crate) fn for_block(
         spec: OpSpecId,
-        alt_pq: bool,
+        alt_pq: op_revm::precompiles::AltVerifiers<bool>,
         hint_writer: H,
         oracle_reader: O,
     ) -> Self {
-        let precompiles = op_revm::precompiles::precompiles_for_block(spec, alt_pq);
+        let precompiles = op_revm::precompiles::precompiles_for_verifiers(spec, alt_pq);
         let accelerated_precompiles = match spec {
             OpSpecId::BEDROCK | OpSpecId::REGOLITH | OpSpecId::CANYON => {
                 accelerated_bedrock::<H, O>()

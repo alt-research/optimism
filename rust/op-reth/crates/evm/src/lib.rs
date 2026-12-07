@@ -93,7 +93,8 @@ impl OpEvmConfig {
     /// Creates a new [`OpEvmConfig`] with the given chain spec for OP chains.
     pub fn optimism(chain_spec: Arc<OpChainSpec>) -> Self {
         let factory = OpEvmFactory::<OpTx, NullRefundPolicy>::default()
-            .with_alt_pq_time(chain_spec.alt_pq_time());
+            .with_alt_pq_time(chain_spec.alt_pq_time())
+            .with_alt_xmss_time(chain_spec.alt_xmss_time());
         Self::new_with_evm_factory(chain_spec, factory)
     }
 }
@@ -675,6 +676,41 @@ mod tests {
                 result.result.output().unwrap().as_ref(),
                 if enabled { &one[..] } else { &[][..] }
             );
+        }
+    }
+
+    #[test]
+    fn alt_xmss_custom_genesis_controls_op_reth_independently() {
+        use alloy_evm::Evm;
+        use op_revm::precompiles::{lean_sphincs, lean_xmss};
+        let mut genesis = Genesis::default();
+        genesis.config.extra_fields.insert("altXmssTime".into(), serde_json::json!(100));
+        let config =
+            OpEvmConfig::optimism(Arc::new(OpChainSpec::try_from_genesis(genesis).unwrap()));
+        let wire = include_bytes!("../../../../op-revm/tests/fixtures/leanxmss/known-answer.bin");
+        for (time, enabled) in [(99, false), (100, true), (101, true), (99, false)] {
+            let env = EvmEnv::new(
+                CfgEnv::new_with_spec(OpSpecId::FJORD),
+                revm::context::BlockEnv { timestamp: U256::from(time), ..Default::default() },
+            );
+            let mut evm =
+                config.evm_with_env(CacheDB::<EmptyDBTyped<ProviderError>>::default(), env);
+            let result = evm
+                .transact_system_call(
+                    Address::ZERO,
+                    lean_xmss::ADDRESS,
+                    alloy_primitives::Bytes::from_static(wire),
+                )
+                .unwrap();
+            let one = U256::from(1).to_be_bytes::<32>();
+            assert_eq!(
+                result.result.output().unwrap().as_ref(),
+                if enabled { &one[..] } else { &[][..] }
+            );
+            let sphincs = evm
+                .transact_system_call(Address::ZERO, lean_sphincs::ADDRESS, Default::default())
+                .unwrap();
+            assert!(sphincs.result.output().unwrap().is_empty());
         }
     }
 

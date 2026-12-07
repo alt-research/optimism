@@ -14,6 +14,23 @@ pub use alloy_hardforks::{EthereumHardforks, ForkCondition};
 use alloy_primitives::U256;
 use core::ops::Index;
 
+/// Independent opt-ins for the two AltLayer wallet-callable template verifiers.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct AltVerifiers<T> {
+    /// Stateless leanSPHINCS verifier.
+    pub sphincs: T,
+    /// Stateful leanXMSS verifier.
+    pub xmss: T,
+}
+
+impl AltVerifiers<Option<u64>> {
+    /// Selects each verifier at this L2 block timestamp. Missing times stay disabled.
+    pub fn active_at(self, timestamp: U256) -> AltVerifiers<bool> {
+        let active = |time: Option<u64>| time.is_some_and(|time| timestamp >= U256::from(time));
+        AltVerifiers { sphincs: active(self.sphincs), xmss: active(self.xmss) }
+    }
+}
+
 hardfork!(
     /// The name of an optimism hardfork.
     ///
