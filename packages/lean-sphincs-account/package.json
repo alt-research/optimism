@@ -1,0 +1,30 @@
+{
+  "name": "@altlayer/lean-sphincs-account",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/sdk.d.ts",
+      "import": "./dist/sdk.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node test/compile.mjs",
+    "test": "npm run build && node --test test/sdk.test.mjs",
+    "test:rpc": "npm run build && node test/local-rpc.mjs"
+  },
+  "dependencies": {
+    "@account-abstraction/contracts": "0.8.0",
+    "@kevaundray/lean-pq": "0.19.2",
+    "ethers": "6.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "solc": "0.8.28",
+    "typescript": "5.8.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
