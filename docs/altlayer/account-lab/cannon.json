@@ -1,0 +1,28 @@
+{
+  "op_commit": "d72e662417b13c08df82c9a45830ff630b7b056d",
+  "parent": "81c7a763a72e4c96baf019784a63b4381bfcdc16",
+  "rust_regression_passed": 466,
+  "rust_regression_failed": 0,
+  "ethlib_cases": {
+    "valid": 4,
+    "invalid": 32,
+    "malformed": 4
+  },
+  "wire_sha256": "62d9f3754f5b6a81715519798ff449a087a0716476b126fd6b9f6f6e84e3df2a",
+  "witness": {
+    "stateVersion": 8,
+    "witnessHash": "0x002070e694f628a176ea06f72f7a5a113711051019c7466dad2daf539e5be523",
+    "step": 99842581,
+    "exited": true,
+    "exitCode": 0
+  },
+  "host_cannon_matching_block_runs": [
+    "alt-xmss-block valid activation=None gas=150873 block=0x30b9f6987e6dea11af091689d307aed19510814b88a8c195d3d5839b7a7eab3b state=0x229f2b1c4de8597c65c05c0a8e7f9719412528a16b9cac1f3d7062f65fc43866 receipts=0xb434764ec5fc2e4b4ad2f7dd916cd40ee818a1d493d012a5e901857e46c7fe39 output=0xc7a6c997b867a3702783aeb52d552b531600991c0ea3e9c556c16e614c5fcb9a accepted=false",
+    "alt-xmss-block wrong activation=None gas=150873 block=0xcc556c6d4d177ba7d68147c5dfe270e31170f39b42561bd3d37b7d0fbfc90a9b state=0x229f2b1c4de8597c65c05c0a8e7f9719412528a16b9cac1f3d7062f65fc43866 receipts=0xb434764ec5fc2e4b4ad2f7dd916cd40ee818a1d493d012a5e901857e46c7fe39 output=0xc6557b298fe498e9090db54124ff50eb62729f6c21f1b6d501f294b712c06606 accepted=false",
+    "alt-xmss-block valid activation=Some(102) gas=183700 block=0x432c0953d8f6a438713b015da058f197eb56162b2cb51d4d4d2274606b3cb9fa state=0x6f3e4ea793a13b2d70e88fda816bb88a8b3590bbfb55d01b89abf47015ba001b receipts=0xc65f65b40bd000819094ecebd9141cf1228d2211856327bca6a5cfbfdd153785 output=0x2ad1aae85d19f002bb864f8ff278f82b5946fa4d23775f47dad9f793b4f006e5 accepted=true",
+    "alt-xmss-block wrong activation=Some(102) gas=161600 block=0x60fba326a755dd4977e68c8252139abba8cfeacf2d8a51aadedcb31a4c25badc state=0x229f2b1c4de8597c65c05c0a8e7f9719412528a16b9cac1f3d7062f65fc43866 receipts=0xe38a753fba8da61fb6a5769cd6e105f761397389cf9bca960e15c7425f9aa92a output=0x8211a0c259e1f41795aa55993a07a526e9a787d0b7bb3242a7b27553648a2ec2 accepted=false",
+    "alt-xmss-block valid activation=Some(103) gas=150873 block=0x30b9f6987e6dea11af091689d307aed19510814b88a8c195d3d5839b7a7eab3b state=0x229f2b1c4de8597c65c05c0a8e7f9719412528a16b9cac1f3d7062f65fc43866 receipts=0xb434764ec5fc2e4b4ad2f7dd916cd40ee818a1d493d012a5e901857e46c7fe39 output=0xc7a6c997b867a3702783aeb52d552b531600991c0ea3e9c556c16e614c5fcb9a accepted=false",
+    "alt-xmss-block wrong activation=Some(103) gas=150873 block=0xcc556c6d4d177ba7d68147c5dfe270e31170f39b42561bd3d37b7d0fbfc90a9b state=0x229f2b1c4de8597c65c05c0a8e7f9719412528a16b9cac1f3d7062f65fc43866 receipts=0xb434764ec5fc2e4b4ad2f7dd916cd40ee818a1d493d012a5e901857e46c7fe39 output=0xc6557b298fe498e9090db54124ff50eb62729f6c21f1b6d501f294b712c06606 accepted=false"
+  ],
+  "scope": "Synthetic complete L2 blocks with local parent and supplied deposit transactions. L1 derivation and dispute-game transactions are outside this fixture."
+}

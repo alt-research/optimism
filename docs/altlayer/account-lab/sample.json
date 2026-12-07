@@ -1,0 +1,125 @@
+{
+  "chainId": 901397,
+  "genesisHash": "0x3a3c423e0df8a86687b80ada64437cda15535f5643fe9e0ac0d6514c4a480285",
+  "executionClient": "op-reth, private Fjord dev miner",
+  "nativeMigration": {
+    "hash": "0x4a0f01c0c830965d1f6b84e7a851398d98bb7d5931f64be49d62e7cc453016d0",
+    "wei": "20000000000000000",
+    "from": "0xea45C284E20a9e39BB2B8C78cCE963f0ad06C1Bb",
+    "to": "0x51F213ba6DdBCF8eD1A36745Ae49A9601A1866c9",
+    "gasUsed": 21055
+  },
+  "rejectedLegacyExecution": {
+    "hash": "0x33ccc50065598f73d5c6c38acb64c19833a3b4827eadf60a9dd57df36c188de9",
+    "status": 0
+  },
+  "paymentAmountWei": "1000000000000000",
+  "recipient": "0x55b618924b4Dc500b0F98ab6020d75d140c4c330",
+  "entryPoint": "0xbE733D3f5808CAA4cb82c6Fb0eFF383CD96511b6",
+  "payments": {
+    "pq-4337-payment": {
+      "transaction": "0xec213f61910ccf97ed83204cff3827ea21dfbe84b119d3607716448a878c82a6",
+      "block": "0xbc9722878920d87c14ba6c945bb0b81ea408fa5bc3b6d112c2a093769682bd1b",
+      "gasUsed": 230800,
+      "l2FeeWei": "217970534478800",
+      "l1FeeWei": "610142349014",
+      "signedTxBytes": 8567,
+      "spanFrameBytesIncludingVersion": 8114,
+      "blockNumber": 16,
+      "verificationCalls": [
+        {
+          "address": "0x0000000000000000000000000000000000010001",
+          "operation": "STATICCALL",
+          "gas": 13200
+        }
+      ]
+    },
+    "ecdsa-4337-payment": {
+      "transaction": "0xc1f12915d3636a4a2880003918387497be2c350cab1a8ab98bc802e615d2d414",
+      "block": "0x5ba2aa9540f7368eae6392e0172f567f7cfe34ce2d89b52a0f1e839c56751677",
+      "gasUsed": 93223,
+      "l2FeeWei": "87708357357699",
+      "l1FeeWei": "25419787260",
+      "signedTxBytes": 919,
+      "spanFrameBytesIncludingVersion": 432,
+      "blockNumber": 17,
+      "verificationCalls": [
+        {
+          "address": "0x0000000000000000000000000000000000000001",
+          "operation": "STATICCALL",
+          "gas": 3000
+        }
+      ]
+    },
+    "ecdsa-eoa-payment": {
+      "transaction": "0x4543b5d1ebd6997f931321d793b9e1b1fe963ef147c09de3e75174fa867c3c13",
+      "block": "0x5d41c375a291f5cf0e2c1a8b72b26585a1633d64de1ac9d04ecbc0989617e4a2",
+      "gasUsed": 21000,
+      "l2FeeWei": "19680910662000",
+      "l1FeeWei": "8831469778",
+      "signedTxBytes": 118,
+      "spanFrameBytesIncludingVersion": 194,
+      "blockNumber": 18,
+      "verificationCalls": []
+    }
+  },
+  "invalidUserOperations": [
+    {
+      "label": "legacy-ecdsa-userop",
+      "reason": "AA24 signature error"
+    },
+    {
+      "label": "different-pq-key",
+      "reason": "AA24 signature error"
+    },
+    {
+      "label": "different-chain",
+      "reason": "AA24 signature error"
+    },
+    {
+      "label": "different-entrypoint",
+      "reason": "AA24 signature error"
+    },
+    {
+      "label": "different-account",
+      "reason": "AA24 signature error"
+    },
+    {
+      "label": "changed-payment",
+      "reason": "AA24 signature error"
+    },
+    {
+      "label": "replay-consumed-nonce",
+      "reason": "AA25 invalid account nonce"
+    }
+  ],
+  "precompileTransactions": {
+    "ecrecover": {
+      "transaction": "0xe3bebe68a00c28056bd6acbadce94e3fa0ab94d453bf3a7d2542bc21074e13e3",
+      "block": "0x7338cd9158cd76117bec955c8bfd44f98d6cd47fc88ac9eb6e2f45200e884193",
+      "gasUsed": 25676,
+      "l2FeeWei": "25598972000000",
+      "l1FeeWei": "11678991747",
+      "signedTxBytes": 241,
+      "spanFrameBytesIncludingVersion": 287
+    },
+    "leanSPHINCS": {
+      "transaction": "0xcf9e43a29916856ad2fa0899e1d5d971da54df70028be480e1c690c0c7725ff8",
+      "block": "0x366332d5ad827fe99c45710f20030ff81b1fa17d880c02c50b5534e9564067ec",
+      "gasUsed": 158728,
+      "l2FeeWei": "157642989042064",
+      "l1FeeWei": "598543935597",
+      "signedTxBytes": 7919,
+      "spanFrameBytesIncludingVersion": 7996
+    },
+    "leanXMSS": {
+      "transaction": "0xeb54d670f9f1ca278e0abbd45d335f9cb31635212fb4a7d02c5b3175c5ed3780",
+      "block": "0xa7facc484c63d961072e8dc184f197037ffc14315f101cbbe1ab4b6f625e8e2b",
+      "gasUsed": 73568,
+      "l2FeeWei": "72784815891744",
+      "l1FeeWei": "192082339290",
+      "signedTxBytes": 2583,
+      "spanFrameBytesIncludingVersion": 2660
+    }
+  }
+}

@@ -37,12 +37,27 @@ assert.equal(
   BigInt(process.env.PQ_CHAIN_ID ?? '901397'),
   'Unexpected private chain ID'
 );
-const funder = process.env.PQ_FUNDER_KEY_FILE
-  ? new Wallet(
+async function localFunder() {
+  if (process.env.PQ_FUNDER_KEY_FILE) {
+    return new Wallet(
       readFileSync(process.env.PQ_FUNDER_KEY_FILE, 'utf8').trim(),
       provider
-    )
-  : await provider.getSigner(0);
+    );
+  }
+  // The op-reth dev RPC signer can transfer value but rejects creation
+  // requests. Sign deployments locally with a fresh, funded test wallet.
+  const wallet = Wallet.createRandom().connect(provider);
+  const faucet = await provider.getSigner(0);
+  const funding = await faucet.sendTransaction({
+    to: wallet.address,
+    value: parseEther('0.4'),
+    gasLimit: 21000n,
+  });
+  const receipt = await funding.wait();
+  assert.equal(receipt?.status, 1, 'Local faucet transfer failed');
+  return wallet;
+}
+const funder = await localFunder();
 const legacy = Wallet.createRandom().connect(provider);
 const relayer = Wallet.createRandom().connect(provider);
 const recipient = Wallet.createRandom().address;
