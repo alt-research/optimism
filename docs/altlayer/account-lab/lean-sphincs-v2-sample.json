@@ -1,0 +1,15 @@
+{
+  "chainId": 901397,
+  "opRules": "Fjord",
+  "gethSigner": "69b0f1d1b978c552c3a64a6609ad9ec75e36e00e",
+  "entryPoint": "0x464C08765E6298815D4b553c22427BbAFF471855",
+  "account": "0xA024D44C394f48adAD35bf35F5791c693f0fdd4F",
+  "deposit": "0xfd102b44ed2ca1617cf3057826e7d38a00d97d8ca189587d0085c172584054ef",
+  "payment": "0x95b989d343ff3e5db29f118daa4b08f4f1aba5e3a71e241a56f84fd89decba92",
+  "userOpHash": "0x664cabcaa71212ee55f21cd1b8b6d3400a3c66dfb46bd9eff68fec3a8dc269a8",
+  "gasUsed": 232672,
+  "l1FeeWei": "450867321453",
+  "chargedUserWei": "263720566385640",
+  "precompileGas": 24000,
+  "signatureBytes": 5646
+}

@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import {
   concat,
+  dataSlice,
+  zeroPadBytes,
   Contract,
   ContractFactory,
   getAddress,
@@ -30,6 +32,8 @@ const abi = new Interface([
 export const verifier = getAddress(
   '0x0000000000000000000000000000000000010001'
 );
+export const verifierV2 = getAddress("0x0000000000000000000000000000000000010003");
+
 export const canonicalEntryPoint = getAddress(
   '0x4337084d9e255ff0702461cf8895ce9e3b5ff108'
 );
@@ -62,7 +66,23 @@ export interface Fees {
   maxPriorityFeePerGas: bigint;
   maxFeePerGas: bigint;
 }
+export interface LeanSphincsV2Signer {
+  readonly profile: 'n18';
+  readonly publicKey: Uint8Array;
+  sign(message: Uint8Array): Uint8Array | Promise<Uint8Array>;
+}
+type WalletKey = SphincsSecretKey | LeanSphincsV2Signer;
+
+function isV2(key: WalletKey): key is LeanSphincsV2Signer {
+  return 'profile' in key && key.profile === 'n18';
+}
+
+function messageForKey(key: WalletKey, digest: BytesLike): Uint8Array {
+  return getBytes(isV2(key) ? concat(['0x414c5032', digest]) : digest);
+}
+
 export interface AccountDetails {
+  readonly profile?: 'n18';
   address: string;
   publicKey: string;
   entryPoint: string;
@@ -82,10 +102,10 @@ const fields = {
   ],
 };
 
-function artifact() {
+function artifact(v2 = false) {
   return JSON.parse(
     readFileSync(
-      new URL('../artifacts/LeanSphincsAccount.json', import.meta.url),
+      new URL(v2 ? '../artifacts/LeanSphincsV2Account.json' : '../artifacts/LeanSphincsAccount.json', import.meta.url),
       'utf8'
     )
   );
@@ -156,27 +176,24 @@ export async function signOperation(
   op: PackedOp,
   chainId: bigint,
   entryPoint: string,
-  key: SphincsSecretKey
+  key: WalletKey
 ): Promise<PackedOp> {
-  const digest = Buffer.from(getBytes(operationHash(op, chainId, entryPoint)));
-  return { ...op, signature: hexlify(await key.sign(digest)) };
+  const digest = Buffer.from(messageForKey(key, operationHash(op, chainId, entryPoint)));
+  const signature = await key.sign(digest);
+  if (signature.length !== (isV2(key) ? 5646 : 7740)) throw new Error("Unexpected signature length");
+  return { ...op, signature: hexlify(signature) };
 }
 
 /** Before moving value, prove this RPC's native helper recognizes both a good and a bad signature. */
 export async function checkVerifier(
   provider: Provider,
-  key: SphincsSecretKey
+  key: WalletKey
 ): Promise<void> {
-  const digest = Buffer.from(
-    getBytes(
-      keccak256(
-        concat([
-          id('AltLayer leanSPHINCS capability check v1'),
-          randomBytes(32),
-        ])
-      )
-    )
-  );
+  const v2 = isV2(key);
+  if (key.publicKey.length !== (v2 ? 36 : 32)) throw new Error('Unexpected public key length');
+  const digest = Buffer.from(messageForKey(key, keccak256(concat([
+    id('AltLayer leanSPHINCS capability check'), randomBytes(32),
+  ]))));
   const sig = await key.sign(digest);
   const other = Buffer.from(digest);
   other[0] ^= 1;
@@ -185,7 +202,7 @@ export async function checkVerifier(
     [other, 0],
   ] as const) {
     const result = await provider.call({
-      to: verifier,
+      to: v2 ? verifierV2 : verifier,
       data: concat([key.publicKey, message, sig]),
     });
     if (result.toLowerCase() !== toBeHex(valid, 32))
@@ -200,22 +217,25 @@ function providerOf(signer: Signer): Provider {
 }
 export async function deployAccount(
   signer: Signer,
-  key: SphincsSecretKey,
+  key: WalletKey,
   entryPoint = canonicalEntryPoint
 ): Promise<AccountDetails & { deploymentReceipt: TransactionReceipt }> {
   const provider = providerOf(signer);
   await checkVerifier(provider, key);
   if ((await provider.getCode(entryPoint)) === '0x')
     throw new Error('Trusted EntryPoint is missing');
-  const a = artifact();
+  const v2 = isV2(key);
+  const publicKey = v2 ? [dataSlice(key.publicKey, 0, 32), dataSlice(key.publicKey, 32)] : [key.publicKey];
+  const a = artifact(v2);
   const contract = await new ContractFactory(a.abi, a.bytecode, signer).deploy(
-    key.publicKey,
+    ...publicKey,
     entryPoint
   );
   const deploymentReceipt = await contract.deploymentTransaction()?.wait();
   if (!deploymentReceipt || deploymentReceipt.status !== 1)
     throw new Error('Account deployment failed');
   return {
+    ...(v2 ? { profile: "n18" as const } : {}),
     address: await contract.getAddress(),
     publicKey: hexlify(key.publicKey),
     entryPoint: getAddress(entryPoint),
@@ -235,10 +255,11 @@ export async function checkAccount(
     throw new Error('Untrusted EntryPoint');
   if (details.chainId !== (await provider.getNetwork()).chainId)
     throw new Error('Unexpected account chain ID');
-  const a = artifact();
+  const v2 = details.profile === "n18";
+  const a = artifact(v2);
   const expected = getBytes(a.runtime);
   const values: Record<string, string> = {
-    publicKey: details.publicKey,
+    ...(v2 ? { publicKeyHead: dataSlice(details.publicKey, 0, 32), publicKeyTail: zeroPadBytes(dataSlice(details.publicKey, 32), 32) } : { publicKey: details.publicKey }),
     trustedEntryPoint: zeroPadValue(getAddress(trustedEntryPoint), 32),
   };
   for (const [name, slots] of Object.entries(a.immutableReferences) as [
@@ -262,12 +283,13 @@ export async function checkAccount(
 export async function migrateNative(
   legacySigner: Signer,
   account: AccountDetails,
-  key: SphincsSecretKey,
+  key: WalletKey,
   amount: bigint,
   trustedEntryPoint = canonicalEntryPoint
 ): Promise<TransactionReceipt> {
   if (
     amount <= 0n ||
+    isV2(key) !== (account.profile === "n18") ||
     hexlify(key.publicKey).toLowerCase() !== account.publicKey.toLowerCase()
   )
     throw new Error('Invalid amount or PQ key');

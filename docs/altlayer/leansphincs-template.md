@@ -40,3 +40,20 @@ A signer must use each leaf for at most one message and durably advance its inde
 From `rust/`, run `cargo test --locked -p op-revm --test lean_xmss` and the `alt-pq-conformance` command above. The latter compares every pinned EthLib verification case through the native and Kona proof EVM factories and replays synthetic one-block activations with a contract checking the return value. The same target runs inside Cannon MIPS64. The block fixture supplies transactions and an empty parent state locally. A deployment must separately test L1 derivation, the configured game and its matching absolute prestate.
 
 In the December 7 release-branch run, Cannon exited successfully after 99,842,581 MIPS64 steps for the full test program. The host and Cannon agreed on block, state, receipt and output roots for all six blocks. For the activation block, the valid message produced output root `0x2ad1aae85d19f002bb864f8ff278f82b5946fa4d23775f47dad9f793b4f006e5`. The wrong message produced `0x8211a0c259e1f41795aa55993a07a526e9a787d0b7bb3242a7b27553648a2ec2`. A local call to `MIPS64.sol.step` also reproduced the Cannon state hash at the sampled Keccak step. [Replay summary](./account-lab/cannon.json) · [Wallet migration and measured fees](./account-lab/README.md)
+
+
+## leanSPHINCS with 18-byte hashes
+
+Set `config.altSphincsV2Time` in execution genesis and `alt_sphincs_v2_time` in the rollup JSON to the same L2 timestamp. A compatible Kona prestate and matching SP1 program must be built for deployments that use those proof systems.
+
+The new verifier uses address `0x0000000000000000000000000000000000010003`.
+Input is exactly `public_key[36] || message[36] || signature[5646]`.
+A successful verification returns an ABI word of one. Invalid inputs return zero.
+The execution charge is 24,000 gas for this experimental template, including malformed inputs.
+The schedule is disabled when unspecified. The original verifier at `0x010001` retains
+its 32/32/7,740-byte interface and separate activation. Use a new key and signing
+implementation for the 18-byte hash profile. The new encoding is incompatible with the old one.
+
+The Go implementation follows [Geth #36137 at 69b0f1d1](https://github.com/ethereum/go-ethereum/tree/69b0f1d1b978c552c3a64a6609ad9ec75e36e00e/crypto/leansphincs).
+The Rust verifier follows [the same upstream reference at 164608f](https://github.com/ethereum/lean-sphincs/blob/164608fbb6652e77625b1d024ab85a8c738d808e/evm/sphincs.py).
+The gas and address are local template choices. Ethereum’s frame transaction ABI is separate.

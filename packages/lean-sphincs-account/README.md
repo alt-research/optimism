@@ -95,3 +95,16 @@ measurements for the chosen local chain and gas schedule. This harness submits
 `handleOps` directly. An external bundler must separately support the large
 signature and the custom verifier in its validation policy. This is a development
 prototype; the new account and SDK have not been independently audited.
+
+## Accounts using the 18-byte hash profile
+
+On a chain with `0x010003` enabled, pass a `LeanSphincsV2Signer` into the
+existing deployment, migration and UserOperation functions. The signer exposes
+`profile: 'n18'`, a 36-byte public key and a `sign(message)` function that
+returns a 5,646-byte signature. Use a signer built for Geth #36137 at
+`69b0f1d1`. The SDK supplies `0x414c5032 || userOpHash` as the 36-byte message.
+The four-byte prefix is specific to these template accounts.
+
+The legacy Node binding and `createKey()` still produce the first account
+profile. The SDK accepts an external signer for the newer profile. Existing
+legacy accounts retain their bytecode and signing rules.

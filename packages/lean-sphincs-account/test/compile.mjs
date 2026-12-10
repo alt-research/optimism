@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import solc from 'solc';
 
-const files = ['contracts/LeanSphincsAccount.sol', 'test/EcdsaControl.sol'];
+const files = ['contracts/LeanSphincsAccount.sol', 'contracts/LeanSphincsV2Account.sol', 'test/EcdsaControl.sol'];
 const sources = Object.fromEntries(
   files.map((x) => [x, { content: readFileSync(x, 'utf8') }])
 );

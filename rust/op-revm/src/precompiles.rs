@@ -16,12 +16,15 @@ use std::string::String;
 
 /// Wallet-callable AltLayer leanSPHINCS verifier and template interface constants.
 pub mod lean_sphincs;
+#[path = "precompiles/lean_sphincs_v2.rs"]
+mod lean_sphincs_v2;
+use revm::primitives::keccak256;
 /// Wallet-callable AltLayer leanXMSS verifier and template interface constants.
 pub mod lean_xmss;
 
 /// Selects the existing base registry, adding the AltLayer verifier only for opted-in blocks.
 pub fn precompiles_for_block(spec: OpSpecId, alt_pq: bool) -> &'static Precompiles {
-    precompiles_for_verifiers(spec, AltVerifiers { sphincs: alt_pq, xmss: false })
+    precompiles_for_verifiers(spec, AltVerifiers { sphincs: alt_pq, ..Default::default() })
 }
 
 /// Adds exactly the verifiers enabled on this chain at this block timestamp.
@@ -30,16 +33,16 @@ pub fn precompiles_for_verifiers(
     active: AltVerifiers<bool>,
 ) -> &'static Precompiles {
     let base = OpPrecompiles::new_with_spec(spec).precompiles();
-    let index = match (active.sphincs, active.xmss) {
-        (false, false) => return base,
-        (true, false) => 0,
-        (false, true) => 1,
-        (true, true) => 2,
-    };
+    let flags = usize::from(active.sphincs)
+        | (usize::from(active.xmss) << 1)
+        | (usize::from(active.sphincs_v2) << 2);
+    if flags == 0 {
+        return base;
+    }
     // Preserve upstream fork semantics and only construct registries used by this process.
-    static SETS: [[OnceLock<Precompiles>; 3]; 256] =
-        [const { [const { OnceLock::new() }; 3] }; 256];
-    SETS[spec as u8 as usize][index].get_or_init(|| {
+    static SETS: [[OnceLock<Precompiles>; 7]; 256] =
+        [const { [const { OnceLock::new() }; 7] }; 256];
+    SETS[spec as u8 as usize][flags - 1].get_or_init(|| {
         let mut registry = base.clone();
         if active.sphincs {
             registry.extend([Precompile::new(
@@ -55,8 +58,29 @@ pub fn precompiles_for_verifiers(
                 lean_xmss::run,
             )]);
         }
+        if active.sphincs_v2 {
+            registry.extend([Precompile::new(
+                PrecompileId::custom("ALT_LEANSPHINCS_V2_VERIFY"),
+                precompile::u64_to_address(0x010003),
+                run_lean_sphincs_v2,
+            )]);
+        }
         registry
     })
+}
+
+fn run_lean_sphincs_v2(
+    input: &[u8],
+    gas_limit: u64,
+    reservoir: u64,
+) -> precompile::PrecompileResult {
+    const GAS: u64 = 24_000;
+    if gas_limit < GAS {
+        return Ok(precompile::PrecompileOutput::halt(PrecompileHalt::OutOfGas, reservoir));
+    }
+    let mut word = [0; 32];
+    word[31] = u8::from(lean_sphincs_v2::verify_wire(input));
+    Ok(precompile::PrecompileOutput::new(GAS, word.to_vec().into(), reservoir))
 }
 
 /// Optimism precompile provider
@@ -73,10 +97,10 @@ impl OpPrecompiles {
     #[inline]
     pub fn new_with_spec(spec: OpSpecId) -> Self {
         let precompiles = match spec {
-            spec @ (OpSpecId::BEDROCK |
-            OpSpecId::REGOLITH |
-            OpSpecId::CANYON |
-            OpSpecId::ECOTONE) => Precompiles::new(spec.into_eth_spec().into()),
+            spec @ (OpSpecId::BEDROCK
+            | OpSpecId::REGOLITH
+            | OpSpecId::CANYON
+            | OpSpecId::ECOTONE) => Precompiles::new(spec.into_eth_spec().into()),
             OpSpecId::FJORD => fjord(),
             OpSpecId::GRANITE | OpSpecId::HOLOCENE => granite(),
             OpSpecId::ISTHMUS => isthmus(),

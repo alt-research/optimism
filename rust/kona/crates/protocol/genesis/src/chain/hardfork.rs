@@ -93,6 +93,9 @@ pub struct HardForkConfig {
     /// Optional wallet-callable leanXMSS activation, independent of leanSPHINCS.
     #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "Option::is_none"))]
     pub alt_xmss_time: Option<u64>,
+    /// Optional activation of leanSPHINCS with 18-byte hashes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt_sphincs_v2_time: Option<u64>,
 }
 
 impl Display for HardForkConfig {
@@ -138,6 +141,7 @@ impl HardForkConfig {
         ]
         .into_iter()
         .chain(self.alt_pq_time.map(|time| ("AltPq", Some(time))))
+        .chain(self.alt_sphincs_v2_time.map(|time| ("AltSphincsV2", Some(time))))
         .chain(self.alt_xmss_time.map(|time| ("AltXmss", Some(time))))
     }
 
@@ -281,6 +285,7 @@ mod tests {
             keep_karst_upgrade_gas: false,
             alt_pq_time: None,
             alt_xmss_time: None,
+            alt_sphincs_v2_time: None,
             lagoon_time: None,
         };
 
@@ -332,6 +337,7 @@ mod tests {
             keep_karst_upgrade_gas: false,
             alt_pq_time: None,
             alt_xmss_time: None,
+            alt_sphincs_v2_time: None,
             lagoon_time: None,
         };
 
@@ -370,6 +376,7 @@ mod tests {
             keep_karst_upgrade_gas: false,
             alt_pq_time: None,
             alt_xmss_time: None,
+            alt_sphincs_v2_time: None,
             lagoon_time: Some(12),
         };
 

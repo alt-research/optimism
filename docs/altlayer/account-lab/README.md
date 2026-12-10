@@ -45,3 +45,11 @@ In the two `handleOps` transactions, the nested `STATICCALL` used 13,200 gas for
 The OP dev miner supplies fixed L1 fee inputs through its L1 attributes deposit. The receipt reports the modeled L1 fee charged by L2. Frame sizes assume one transaction in its own closed span channel. Production batch packing changes the overhead per transaction. This run covers local execution with self-submitted `handleOps`; public bundler acceptance, L1 publication and finalization are additional deployment checks.
 
 The sample preserves the migration receipt hash, reverted direct call with the legacy key, seven rejected UserOperations, payment hashes and fee measurements. The original EOA can still control any assets held at its own address. The assurance tested here applies to funds received by the new account. [Recorded sample](./sample.json) · [Account implementation and SDK](../../../packages/lean-sphincs-account/README.md)
+
+## Private-chain payment with the 18-byte hash profile
+
+With `config.altSphincsV2Time = 0` in the local genesis, the SDK deployed
+a new account, migrated 0.02 test ETH and paid 0.001 test ETH through EntryPoint
+v0.8. The signer used the Go code from Geth PR #36137 at `69b0f1d1`.
+An altered signature was rejected. The trace measured 24,000 gas inside
+`0x010003`; the outer receipt used 232,672 gas. [Local sample](./lean-sphincs-v2-sample.json)

@@ -21,13 +21,19 @@ pub struct AltVerifiers<T> {
     pub sphincs: T,
     /// Stateful leanXMSS verifier.
     pub xmss: T,
+    /// leanSPHINCS with 18-byte hashes.
+    pub sphincs_v2: T,
 }
 
 impl AltVerifiers<Option<u64>> {
     /// Selects each verifier at this L2 block timestamp. Missing times stay disabled.
     pub fn active_at(self, timestamp: U256) -> AltVerifiers<bool> {
         let active = |time: Option<u64>| time.is_some_and(|time| timestamp >= U256::from(time));
-        AltVerifiers { sphincs: active(self.sphincs), xmss: active(self.xmss) }
+        AltVerifiers {
+            sphincs: active(self.sphincs),
+            xmss: active(self.xmss),
+            sphincs_v2: active(self.sphincs_v2),
+        }
     }
 }
 
@@ -142,8 +148,8 @@ pub trait OpHardforks: EthereumHardforks {
     fn is_no_user_tx_activation_block(&self, parent_timestamp: u64, block_timestamp: u64) -> bool {
         OpHardfork::Jovian.forks_from().any(|fork| {
             let activation = self.op_fork_activation(fork);
-            activation.active_at_timestamp(block_timestamp) &&
-                !activation.active_at_timestamp(parent_timestamp)
+            activation.active_at_timestamp(block_timestamp)
+                && !activation.active_at_timestamp(parent_timestamp)
         })
     }
 
@@ -265,8 +271,8 @@ impl EthereumHardforks for OpChainHardforks {
         }
 
         // The L1 fork never activates if the OP fork activating it is out of bounds.
-        if let Some(op_fork) = OpHardfork::activating_op_fork(fork) &&
-            self.forks.len() <= op_fork.idx()
+        if let Some(op_fork) = OpHardfork::activating_op_fork(fork)
+            && self.forks.len() <= op_fork.idx()
         {
             return ForkCondition::Never;
         }
@@ -323,8 +329,8 @@ impl Index<EthereumHardfork> for OpChainHardforks {
             // Dao Hardfork is not needed for OpChainHardforks
             Dao => &ForkCondition::Never,
             // Pre-Bedrock L1 history (e.g. OP Mainnet's legacy Berlin block) isn't modelled.
-            Frontier | Homestead | Tangerine | SpuriousDragon | Byzantium | Constantinople |
-            Petersburg | Istanbul | MuirGlacier | Berlin => &ForkCondition::ZERO_BLOCK,
+            Frontier | Homestead | Tangerine | SpuriousDragon | Byzantium | Constantinople
+            | Petersburg | Istanbul | MuirGlacier | Berlin => &ForkCondition::ZERO_BLOCK,
             Paris => &self.paris,
             // Everything else activates with the OP fork that implies it (Bedrock for
             // London through GrayGlacier); L1 forks without an L2 equivalent (the BPO

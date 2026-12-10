@@ -226,6 +226,8 @@ alloy_hardforks::hardfork!(
         AltPq,
         /// Wallet-callable leanXMSS verifier on explicitly configured rollups.
         AltXmss,
+        /// Wallet-callable leanSPHINCS with 18-byte hashes.
+        AltSphincsV2,
     }
 );
 
@@ -234,7 +236,8 @@ impl OpChainSpec {
     pub fn try_from_genesis(genesis: Genesis) -> Result<Self, serde_json::Error> {
         let sphincs = Self::read_alt_time(&genesis, "altPqTime")?;
         let xmss = Self::read_alt_time(&genesis, "altXmssTime")?;
-        Ok(Self::build_with_alt_times(genesis, sphincs, xmss))
+        let v2 = Self::read_alt_time(&genesis, "altSphincsV2Time")?;
+        Ok(Self::build_with_alt_times(genesis, sphincs, xmss, v2))
     }
 
     fn read_alt_time(genesis: &Genesis, field: &str) -> Result<Option<u64>, serde_json::Error> {
@@ -254,6 +257,11 @@ impl OpChainSpec {
     /// Configured L2 timestamp for the AltLayer leanXMSS verifier, if opted in.
     pub fn alt_xmss_time(&self) -> Option<u64> {
         self.fork(AltHardfork::AltXmss).as_timestamp()
+    }
+
+    /// Configured L2 activation of the verifier with 18-byte hashes.
+    pub fn alt_sphincs_v2_time(&self) -> Option<u64> {
+        self.fork(AltHardfork::AltSphincsV2).as_timestamp()
     }
 
     /// Converts the given [`Genesis`] into a [`OpChainSpec`].
@@ -383,7 +391,8 @@ impl From<Genesis> for OpChainSpec {
     fn from(genesis: Genesis) -> Self {
         let sphincs = Self::read_alt_time(&genesis, "altPqTime").unwrap_or_default();
         let xmss = Self::read_alt_time(&genesis, "altXmssTime").unwrap_or_default();
-        Self::build_with_alt_times(genesis, sphincs, xmss)
+        let v2 = Self::read_alt_time(&genesis, "altSphincsV2Time").unwrap_or_default();
+        Self::build_with_alt_times(genesis, sphincs, xmss, v2)
     }
 }
 
@@ -392,6 +401,7 @@ impl OpChainSpec {
         genesis: Genesis,
         alt_pq_time: Option<u64>,
         alt_xmss_time: Option<u64>,
+        alt_sphincs_v2_time: Option<u64>,
     ) -> Self {
         use reth_optimism_forks::OpHardfork;
         let optimism_genesis_info = OpGenesisInfo::extract_from(&genesis);
@@ -475,9 +485,11 @@ impl OpChainSpec {
         // append the remaining unknown hardforks to ensure we don't filter any out
         ordered_hardforks.append(&mut block_hardforks);
 
-        for (fork, time) in
-            [(AltHardfork::AltPq, alt_pq_time), (AltHardfork::AltXmss, alt_xmss_time)]
-        {
+        for (fork, time) in [
+            (AltHardfork::AltPq, alt_pq_time),
+            (AltHardfork::AltXmss, alt_xmss_time),
+            (AltHardfork::AltSphincsV2, alt_sphincs_v2_time),
+        ] {
             let Some(time) = time else { continue };
             let entry = (boxed(fork), ForkCondition::Timestamp(time));
             let pos = ordered_hardforks
@@ -526,8 +538,8 @@ impl OpGenesisInfo {
             .unwrap_or_default(),
             ..Default::default()
         };
-        if let Some(optimism_base_fee_info) = &info.optimism_chain_info.base_fee_info &&
-            let (Some(elasticity), Some(denominator)) = (
+        if let Some(optimism_base_fee_info) = &info.optimism_chain_info.base_fee_info
+            && let (Some(elasticity), Some(denominator)) = (
                 optimism_base_fee_info.eip1559_elasticity,
                 optimism_base_fee_info.eip1559_denominator,
             )
@@ -564,9 +576,9 @@ pub fn make_op_genesis_header(genesis: &Genesis, hardforks: &ChainHardforks) -> 
 
     // If Isthmus is active, overwrite the withdrawals root with the storage root of predeploy
     // `L2ToL1MessagePasser.sol`
-    if hardforks.fork(OpHardfork::Isthmus).active_at_timestamp(header.timestamp) &&
-        let Some(predeploy) = genesis.alloc.get(&L2_TO_L1_MESSAGE_PASSER_ADDRESS) &&
-        let Some(storage) = &predeploy.storage
+    if hardforks.fork(OpHardfork::Isthmus).active_at_timestamp(header.timestamp)
+        && let Some(predeploy) = genesis.alloc.get(&L2_TO_L1_MESSAGE_PASSER_ADDRESS)
+        && let Some(storage) = &predeploy.storage
     {
         header.withdrawals_root = Some(storage_root_unhashed(storage.iter().filter_map(
             |(k, v)| {

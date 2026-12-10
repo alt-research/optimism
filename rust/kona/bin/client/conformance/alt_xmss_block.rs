@@ -87,6 +87,7 @@ fn check_verifier(activation: Option<u64>) {
         hardforks: kona_genesis::HardForkConfig {
             fjord_time: Some(0),
             alt_xmss_time: activation,
+            alt_sphincs_v2_time: None,
             ..Default::default()
         },
         ..Default::default()
@@ -175,8 +176,8 @@ fn check_verifier(activation: Option<u64>) {
         assert_eq!(statuses, vec![true, true, allowed]);
         assert_eq!(a.header, b.header);
         assert_eq!(out_a, out_b);
-        if let Some(earlier) = prev &&
-            activation == Some(102)
+        if let Some(earlier) = prev
+            && activation == Some(102)
         {
             assert_ne!(earlier, b.header.state_root);
         }

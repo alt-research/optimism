@@ -179,7 +179,7 @@ mod alt_pq_tests {
         state::AccountInfo,
     };
 
-    fn fixture_db() -> CacheDB<EmptyDB> {
+    fn fixture_db(address: Address) -> CacheDB<EmptyDB> {
         let mut db = CacheDB::new(EmptyDB::default());
         // The address is an ordinary account before activation and after rolling back.
         // Return 42 to distinguish dispatch to existing code from an empty-account call.
@@ -187,7 +187,7 @@ mod alt_pq_tests {
             0x60, 42, 0x60, 0, 0x52, 0x60, 32, 0x60, 0, 0xf3,
         ]));
         db.insert_account_info(
-            ADDRESS,
+            address,
             AccountInfo { code_hash: code.hash_slow(), code: Some(code), ..Default::default() },
         );
         db
@@ -224,12 +224,61 @@ mod alt_pq_tests {
                 }
                 let input = Bytes::from(data);
                 let a = native
-                    .create_evm(fixture_db(), env.clone())
+                    .create_evm(fixture_db(ADDRESS), env.clone())
                     .transact_system_call(Address::ZERO, ADDRESS, input.clone())
                     .unwrap();
                 let b = proof
-                    .create_evm(fixture_db(), env.clone())
+                    .create_evm(fixture_db(ADDRESS), env.clone())
                     .transact_system_call(Address::ZERO, ADDRESS, input)
+                    .unwrap();
+                assert_eq!(a.result, b.result);
+                assert_eq!(a.state, b.state);
+                let mut word = [0u8; 32];
+                word[31] = if active { u8::from(valid) } else { 42 };
+                assert!(a.result.is_success());
+                assert_eq!(a.result.output().unwrap().as_ref(), &word[..]);
+            }
+        }
+    }
+    #[test]
+    fn alt_sphincs_v2_native_and_cannon_evm_follow_each_chains_block_time() {
+        let mut cfg = RollupConfig::default();
+        cfg.l2_chain_id = 901.into();
+        cfg.hardforks.alt_sphincs_v2_time = Some(100);
+        let hints = HintWriter::new(BidirectionalChannel::new().unwrap().client);
+        let oracle = OracleReader::new(BidirectionalChannel::new().unwrap().client);
+        let proof =
+            FpvmOpEvmFactory::new(hints, oracle).with_alt_pq(AltPqSchedule::from_configs([&cfg]));
+        let v2_address = alloy_primitives::address!("0000000000000000000000000000000000010003");
+        let wire =
+            &include_bytes!("../../../../../op-revm/tests/fixtures/lean_sphincs_v2.bin")[1..5719];
+
+        for (chain, time, active) in [
+            (901, 99, false),
+            (901, 100, true),
+            (901, 101, true),
+            (902, 101, false),
+            (901, 99, false),
+        ] {
+            let native = OpEvmFactory::<OpTx>::default()
+                .with_alt_sphincs_v2_time((chain == 901).then_some(100));
+            let env = EvmEnv::new(
+                CfgEnv::new_with_spec(OpSpecId::FJORD).with_chain_id(chain),
+                BlockEnv { timestamp: U256::from(time), ..Default::default() },
+            );
+            for valid in [true, false] {
+                let mut data = wire.to_vec();
+                if !valid {
+                    data[36] ^= 1;
+                }
+                let input = Bytes::from(data);
+                let a = native
+                    .create_evm(fixture_db(v2_address), env.clone())
+                    .transact_system_call(Address::ZERO, v2_address, input.clone())
+                    .unwrap();
+                let b = proof
+                    .create_evm(fixture_db(v2_address), env.clone())
+                    .transact_system_call(Address::ZERO, v2_address, input)
                     .unwrap();
                 assert_eq!(a.result, b.result);
                 assert_eq!(a.state, b.state);

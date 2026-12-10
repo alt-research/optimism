@@ -19,7 +19,10 @@ fn alt_xmss_registration_is_independent_and_preserves_base_addresses() {
         assert!(base.get(&ADDRESS).is_none());
         for sphincs in [false, true] {
             for xmss in [false, true] {
-                let registry = precompiles_for_verifiers(spec, AltVerifiers { sphincs, xmss });
+                let registry = precompiles_for_verifiers(
+                    spec,
+                    AltVerifiers { sphincs, xmss, sphincs_v2: false },
+                );
                 assert_eq!(registry.get(&ADDRESS).is_some(), xmss);
                 assert_eq!(registry.addresses_set().contains(&ADDRESS), xmss);
                 assert_eq!(registry.get(&lean_sphincs::ADDRESS).is_some(), sphincs);
@@ -40,8 +43,10 @@ fn alt_xmss_registration_is_independent_and_preserves_base_addresses() {
 
 #[test]
 fn alt_xmss_ethlib_vectors_and_gas() {
-    let registry =
-        precompiles_for_verifiers(OpSpecId::FJORD, AltVerifiers { sphincs: false, xmss: true });
+    let registry = precompiles_for_verifiers(
+        OpSpecId::FJORD,
+        AltVerifiers { xmss: true, ..Default::default() },
+    );
     let verifier = registry.get(&ADDRESS).unwrap();
     let mut counts = [0; 3];
     for (name, wire, expected) in vectors::cases() {

@@ -426,8 +426,8 @@ where
         };
 
         if track_post_exec {
-            if self.inner.0.ctx.tx.tx_type() !=
-                op_revm::transaction::deposit::DEPOSIT_TRANSACTION_TYPE
+            if self.inner.0.ctx.tx.tx_type()
+                != op_revm::transaction::deposit::DEPOSIT_TRANSACTION_TYPE
             {
                 self.note_post_exec_account_touch(L1_FEE_RECIPIENT);
                 self.note_post_exec_account_touch(BASE_FEE_RECIPIENT);
@@ -499,7 +499,7 @@ impl<Tx, F> OpEvmFactory<Tx, F> {
     pub const fn new(refund_policy_factory: F) -> Self {
         Self {
             refund_policy_factory,
-            alt_times: AltVerifiers { sphincs: None, xmss: None },
+            alt_times: AltVerifiers { sphincs: None, xmss: None, sphincs_v2: None },
             _marker: PhantomData,
         }
     }
@@ -511,6 +511,13 @@ impl<Tx, F> OpEvmFactory<Tx, F> {
     }
 
     /// Sets this chain's optional leanXMSS verifier timestamp.
+    pub const fn with_alt_sphincs_v2_time(mut self, time: Option<u64>) -> Self {
+        self.alt_times.sphincs_v2 = time;
+        self
+    }
+
+    /// Sets the optional leanXMSS activation time.
+    #[must_use]
     pub const fn with_alt_xmss_time(mut self, time: Option<u64>) -> Self {
         self.alt_times.xmss = time;
         self

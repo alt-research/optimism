@@ -94,6 +94,7 @@ impl OpEvmConfig {
     pub fn optimism(chain_spec: Arc<OpChainSpec>) -> Self {
         let factory = OpEvmFactory::<OpTx, NullRefundPolicy>::default()
             .with_alt_pq_time(chain_spec.alt_pq_time())
+            .with_alt_sphincs_v2_time(chain_spec.alt_sphincs_v2_time())
             .with_alt_xmss_time(chain_spec.alt_xmss_time());
         Self::new_with_evm_factory(chain_spec, factory)
     }

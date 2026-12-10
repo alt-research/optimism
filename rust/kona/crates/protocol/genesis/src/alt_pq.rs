@@ -18,8 +18,9 @@ impl AltPqSchedule {
                     let times = AltVerifiers {
                         sphincs: cfg.hardforks.alt_pq_time,
                         xmss: cfg.hardforks.alt_xmss_time,
+                        sphincs_v2: cfg.hardforks.alt_sphincs_v2_time,
                     };
-                    (times.sphincs.is_some() || times.xmss.is_some())
+                    (times.sphincs.is_some() || times.xmss.is_some() || times.sphincs_v2.is_some())
                         .then_some((cfg.l2_chain_id.id(), times))
                 })
                 .collect(),
@@ -59,7 +60,10 @@ mod tests {
             (903, 100, false, false),
             (901, 5, false, false),
         ] {
-            assert_eq!(schedule.verifiers_at(id, U256::from(time)), AltVerifiers { sphincs, xmss });
+            assert_eq!(
+                schedule.verifiers_at(id, U256::from(time)),
+                AltVerifiers { sphincs, xmss, sphincs_v2: false }
+            );
         }
     }
 }
