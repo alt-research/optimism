@@ -109,6 +109,10 @@ type Config struct {
 	// Required to identify the L2 network and create p2p signatures unique for this chain.
 	L2ChainID *big.Int `json:"l2_chain_id"`
 
+	// ReserveOpening binds the one-time fixed-supply L2 reserve activation for Sepolia 33979006.
+	// Stock configurations leave this field nil.
+	ReserveOpening *ReserveOpening `json:"reserve_opening,omitempty"`
+
 	// RegolithTime sets the activation time of the Regolith network-upgrade:
 	// a pre-mainnet Bedrock change that addresses findings of the Sherlock contest related to deposit attributes.
 	// "Regolith" is the loose deposited rock that sits on top of Bedrock.
@@ -387,6 +391,9 @@ func (cfg *Config) Check() error {
 	}
 
 	if err := cfg.checkForkOrder(); err != nil {
+		return err
+	}
+	if err := cfg.ReserveOpening.Check(cfg); err != nil {
 		return err
 	}
 

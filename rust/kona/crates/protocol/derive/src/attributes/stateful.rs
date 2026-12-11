@@ -219,6 +219,18 @@ where
             upgrade_gas += Hardforks::LAGOON.upgrade_gas();
         }
 
+        if let Some(opening) = super::reserve_opening::upgrade(
+            &self.rollup_cfg,
+            &mut self.receipts_fetcher,
+            l2_parent,
+            epoch,
+            next_l2_time,
+        )
+        .await?
+        {
+            upgrade_transactions.push(opening);
+        }
+
         // Build and encode the L1 info transaction for the current payload.
         let (_, l1_info_tx_envelope) = L1BlockInfoTx::try_new_with_deposit_tx(
             &self.rollup_cfg,

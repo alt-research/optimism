@@ -40,6 +40,10 @@ type FetchingAttributesBuilder struct {
 	l2            SystemConfigL2Fetcher
 	// whether to skip the L1 origin timestamp check - only for testing purposes
 	testSkipL1OriginCheck bool
+	// cache of canonical L1 hashes already proven to descend from a valid reserve opening receipt
+	verifiedReserveOrigins map[common.Hash]struct{}
+	// in-flight verified L1 headers retained across transient RPC retries during the one-time ancestry walk
+	reserveHeaderCache map[common.Hash]eth.BlockInfo
 }
 
 func NewFetchingAttributesBuilder(rollupCfg *rollup.Config, l1ChainConfig *params.ChainConfig, depSet DependencySet, l1 L1ReceiptsFetcher, l2 SystemConfigL2Fetcher) *FetchingAttributesBuilder {
@@ -180,6 +184,14 @@ func (ba *FetchingAttributesBuilder) PreparePayloadAttributes(ctx context.Contex
 		}
 		upgradeTxs = append(upgradeTxs, lagoonTxs...)
 		upgradeGas += lagoonGas
+	}
+
+	reserveTx, err := ba.reserveOpeningUpgrade(ctx, l2Parent, epoch, nextL2Time)
+	if err != nil {
+		return nil, err
+	}
+	if reserveTx != nil {
+		upgradeTxs = append(upgradeTxs, reserveTx)
 	}
 
 	l1InfoTx, err := L1InfoDepositBytes(ba.rollupCfg, ba.l1ChainConfig, sysConfig, seqNumber, l1Info, nextL2Time)

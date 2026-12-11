@@ -35,6 +35,9 @@ const fn default_fjord_max_sequencer_drift() -> u64 {
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RollupConfig {
+    /// Governance-approved one-time reserve opening for Sepolia 33979006. Stock configs leave it None.
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "Option::is_none"))]
+    pub reserve_opening: Option<crate::ReserveOpening>,
     /// The genesis state of the rollup.
     pub genesis: ChainGenesis,
     /// The block time of the L2, in seconds.
@@ -106,6 +109,7 @@ impl<'a> arbitrary::Arbitrary<'a> for RollupConfig {
         };
 
         Ok(Self {
+            reserve_opening: None,
             genesis: ChainGenesis::arbitrary(u)?,
             block_time: u.arbitrary()?,
             max_sequencer_drift: u.arbitrary()?,
@@ -133,6 +137,7 @@ impl<'a> arbitrary::Arbitrary<'a> for RollupConfig {
 impl Default for RollupConfig {
     fn default() -> Self {
         Self {
+            reserve_opening: None,
             genesis: ChainGenesis::default(),
             block_time: 0,
             max_sequencer_drift: 0,
@@ -878,6 +883,7 @@ mod tests {
     fn expected_rollup_config() -> RollupConfig {
         use crate::{OP_MAINNET_BASE_FEE_CONFIG, SystemConfig};
         RollupConfig {
+            reserve_opening: None,
             genesis: ChainGenesis {
                 l1: BlockNumHash {
                     hash: b256!("481724ee99b1f4cb71d826e2ec5a37265f460e9b112315665c977f4050b0af54"),

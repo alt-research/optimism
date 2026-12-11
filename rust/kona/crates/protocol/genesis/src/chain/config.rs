@@ -118,6 +118,12 @@ pub struct ChainConfig {
         serde(rename = "interop", default, skip_serializing_if = "Option::is_none")
     )]
     pub interop: Option<crate::InteropConfig>,
+    /// Governance-approved one-time reserve opening bound at compile time for Sepolia 33979006.
+    #[cfg_attr(
+        feature = "serde",
+        serde(rename = "reserve_opening", default, skip_serializing_if = "Option::is_none")
+    )]
+    pub reserve_opening: Option<crate::ReserveOpening>,
 }
 
 impl ChainConfig {
@@ -151,6 +157,7 @@ impl ChainConfig {
     /// Loads the rollup config for the OP-Stack chain given the chain config and address list.
     pub fn as_rollup_config(&self) -> RollupConfig {
         RollupConfig {
+            reserve_opening: self.reserve_opening.clone(),
             genesis: self.genesis,
             l1_chain_id: self.l1_chain_id,
             l2_chain_id: Chain::from(self.chain_id),
